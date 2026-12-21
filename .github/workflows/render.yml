@@ -1,0 +1,47 @@
+name: Render episode
+
+# Manual runs only. Call it with the name of the episode, in the [number]-[slug] format
+# (for example 8-conditions). The episode lives in episodes/<name>/episode.json.
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: "Episode name, format [number]-[slug], e.g. 8-conditions"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate the episode
+        env:
+          EPISODE: ${{ inputs.episode }}
+        run: python -m tuto_renderer validate
+
+      - name: Render the frames
+        env:
+          EPISODE: ${{ inputs.episode }}
+          OUT_DIR: out
+        run: python -m tuto_renderer frames
+
+      - name: Upload the frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ inputs.episode }}
+          path: out/frames
+          if-no-files-found: error

@@ -1,0 +1,77 @@
+import json
+from pathlib import Path
+
+from tuto_renderer.__main__ import main
+
+
+def write_episode(root: Path) -> None:
+    folder = root / "episodes" / "8-conditions"
+    folder.mkdir(parents=True)
+    data = {
+        "number": 8, "slug": "conditions", "title": "Les conditions", "title_file": "Les conditions.txt",
+        "steps": [{"id": "intro", "narration": ["a"], "left": {"type": "tutorials"},
+                   "middle": {"type": "code", "tabs": ["index.php"], "active_tab": "index.php", "lines": ["<?php"]},
+                   "right": {"type": "doc", "heading": "if"}}],
+    }
+    (folder / "episode.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+def fake_runner(argv):
+    target = next(a for a in argv if a.startswith("--screenshot=")).split("=", 1)[1]
+    Path(target).write_bytes(b"png")
+    return 0
+
+
+def run(command, env, root, lines):
+    return main([command], env, root=root, runner=fake_runner, chrome="chrome", out=lines.append)
+
+
+def test_validate_ok(tmp_path):
+    write_episode(tmp_path)
+    lines = []
+    assert run("validate", {"EPISODE": "8-conditions"}, tmp_path, lines) == 0
+    assert any("8-conditions" in line for line in lines)
+
+
+def test_validate_reports_every_problem(tmp_path):
+    lines = []
+    assert run("validate", {"EPISODE": "Conditions"}, tmp_path, lines) == 1
+    assert lines and all(line.startswith("::error::") for line in lines)
+
+
+def test_validate_unknown_episode(tmp_path):
+    lines = []
+    assert run("validate", {"EPISODE": "9-nothing"}, tmp_path, lines) == 1
+    assert "not found" in lines[0]
+
+
+def test_missing_episode_variable(tmp_path):
+    lines = []
+    assert run("validate", {}, tmp_path, lines) == 1
+    assert "EPISODE" in lines[0]
+
+
+def test_frames_are_written_and_summarized(tmp_path):
+    write_episode(tmp_path)
+    summary = tmp_path / "summary.md"
+    env = {"EPISODE": "8-conditions", "OUT_DIR": str(tmp_path / "out"), "GITHUB_STEP_SUMMARY": str(summary)}
+    lines = []
+    assert run("frames", env, tmp_path, lines) == 0
+    assert (tmp_path / "out" / "frames" / "step-01-intro.png").is_file()
+    text = summary.read_text(encoding="utf-8")
+    assert "8-conditions" in text and "1 frame" in text
+
+
+def test_frames_failure_is_an_error_line(tmp_path):
+    write_episode(tmp_path)
+    lines = []
+    code = main(["frames"], {"EPISODE": "8-conditions", "OUT_DIR": str(tmp_path / "out")}, root=tmp_path,
+                runner=lambda argv: 1, chrome="chrome", out=lines.append)
+    assert code == 1
+    assert lines[0].startswith("::error::")
+
+
+def test_usage(tmp_path):
+    lines = []
+    assert main([], {}, root=tmp_path, out=lines.append) == 2
+    assert main(["nope"], {}, root=tmp_path, out=lines.append) == 2

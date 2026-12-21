@@ -1,0 +1,531 @@
+{
+  "number": 8,
+  "slug": "conditions",
+  "title": "Les conditions en PHP (if, else, elseif)",
+  "title_file": "Les conditions.txt",
+  "steps": [
+    {
+      "id": "intro",
+      "narration": [
+        "J'ouvre un éditeur de code",
+        "Et je crée un fichier index.php."
+      ],
+      "left": {
+        "type": "tutorials"
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          ""
+        ],
+        "active_line": 2
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/control-structures.if.php",
+        "kicker": "Documentation PHP · Structures de contrôle",
+        "heading": "if",
+        "description": "Exécute un bloc de code seulement si la condition est vraie.",
+        "code": "if (condition) {\n    // code exécuté si vrai\n}",
+        "example": {
+          "label": "Condition",
+          "code": "$age >= 18",
+          "result": "true ou false"
+        }
+      }
+    },
+    {
+      "id": "variable",
+      "narration": [
+        "Moi ce que je veux faire c'est que mon programme réagisse différemment selon une valeur.",
+        "Pour l'exemple, je crée une variable \"$age\" et je lui mets 20."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$age = 20;"
+        ],
+        "active_line": 3
+      }
+    },
+    {
+      "id": "if-condition",
+      "narration": [
+        "Ce que je veux, c'est afficher un message différent si la personne est majeure ou non.",
+        "Pour faire ça j'écris \"if\", et entre parenthèses je mets la condition : \"$age >= 18\"."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$age = 20;",
+          "",
+          "if ($age >= 18)"
+        ],
+        "active_line": 5
+      }
+    },
+    {
+      "id": "if-block",
+      "narration": [
+        "Ensuite j'ouvre des accolades, et à l'intérieur je mets le code qui sera exécuté seulement si la condition est vraie : un echo \"Tu es majeur\"."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$age = 20;",
+          "",
+          "if ($age >= 18) {",
+          "    echo \"Tu es majeur\";",
+          "}"
+        ],
+        "active_line": 6
+      }
+    },
+    {
+      "id": "run-major",
+      "narration": [
+        "Si j'exécute, on voit bien le message."
+      ],
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php index.php",
+            "output": [
+              "Tu es majeur"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "age-15",
+      "narration": [
+        "Maintenant je change l'âge pour 15."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$age = 15;",
+          "",
+          "if ($age >= 18) {",
+          "    echo \"Tu es majeur\";",
+          "}"
+        ],
+        "active_line": 3
+      }
+    },
+    {
+      "id": "run-nothing",
+      "narration": [
+        "Et si j'exécute, il ne se passe rien."
+      ],
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php index.php",
+            "output": [
+              "Tu es majeur"
+            ]
+          },
+          {
+            "command": "php index.php",
+            "output": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "else",
+      "narration": [
+        "Du coup j'ajoute un \"else\", qui veut dire \"sinon\".",
+        "Le code qui est dans le else sera exécuté quand la condition est fausse."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$age = 15;",
+          "",
+          "if ($age >= 18) {",
+          "    echo \"Tu es majeur\";",
+          "} else {",
+          "    echo \"Tu es mineur\";",
+          "}"
+        ],
+        "active_line": 8
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/control-structures.else.php",
+        "kicker": "Documentation PHP · Structures de contrôle",
+        "heading": "else",
+        "description": "Exécute un bloc de code quand la condition du if est fausse.",
+        "code": "if (condition) {\n    // vrai\n} else {\n    // faux\n}"
+      }
+    },
+    {
+      "id": "run-minor",
+      "narration": [
+        "Si j'exécute à nouveau, on voit bien le message \"Tu es mineur\"."
+      ],
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php index.php",
+            "output": [
+              "Tu es majeur"
+            ]
+          },
+          {
+            "command": "php index.php",
+            "output": []
+          },
+          {
+            "command": "php index.php",
+            "output": [
+              "Tu es mineur"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "elseif",
+      "narration": [
+        "On peut aussi enchaîner plusieurs conditions avec un \"elseif\"."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$age = 15;",
+          "",
+          "if ($age >= 18) {",
+          "    echo \"Tu es majeur\";",
+          "} else {",
+          "    echo \"Tu es mineur\";",
+          "}"
+        ],
+        "active_line": 7
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/control-structures.elseif.php",
+        "kicker": "Documentation PHP · Structures de contrôle",
+        "heading": "elseif",
+        "description": "Ajoute une condition à tester si les précédentes sont fausses.",
+        "code": "if (condition1) {\n    // ...\n} elseif (condition2) {\n    // ...\n} else {\n    // ...\n}"
+      }
+    },
+    {
+      "id": "elseif-invalid",
+      "narration": [
+        "Par exemple, je vérifie d'abord si l'âge est plus petit que 0, et dans ce cas j'affiche \"Âge invalide\"."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$age = 15;",
+          "",
+          "if ($age < 0) {",
+          "    echo \"Âge invalide\";",
+          "} elseif ($age >= 18) {",
+          "    echo \"Tu es majeur\";",
+          "} else {",
+          "    echo \"Tu es mineur\";",
+          "}"
+        ],
+        "active_line": 6
+      }
+    },
+    {
+      "id": "order",
+      "narration": [
+        "PHP teste les conditions dans l'ordre, et il s'arrête à la première qui est vraie.",
+        "Ce qui fait que le else, lui, ne s'exécute que si aucune des conditions avant n'était vraie."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$age = 15;",
+          "",
+          "if ($age < 0) {",
+          "    echo \"Âge invalide\";",
+          "} elseif ($age >= 18) {",
+          "    echo \"Tu es majeur\";",
+          "} else {",
+          "    echo \"Tu es mineur\";",
+          "}"
+        ],
+        "highlight": [
+          5,
+          11
+        ],
+        "cursor": false
+      }
+    },
+    {
+      "id": "operators",
+      "narration": [
+        "Pour comparer, on a les opérateurs \"plus grand que\", \"plus petit que\", \"plus grand ou égal\", \"plus petit ou égal\".",
+        "Pour tester si deux valeurs sont égales on utilise \"==\", et pour tester si elles sont différentes, \"!=\"."
+      ],
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/language.operators.comparison.php",
+        "kicker": "Documentation PHP · Opérateurs",
+        "heading": "Opérateurs de comparaison",
+        "table": {
+          "label": "Les plus courants",
+          "rows": [
+            [
+              "$a > $b",
+              "plus grand que"
+            ],
+            [
+              "$a < $b",
+              "plus petit que"
+            ],
+            [
+              "$a >= $b",
+              "plus grand ou égal"
+            ],
+            [
+              "$a <= $b",
+              "plus petit ou égal"
+            ],
+            [
+              "$a == $b",
+              "égal"
+            ],
+            [
+              "$a != $b",
+              "différent"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "single-equal",
+      "narration": [
+        "Attention : un seul \"égal\" c'est pour mettre une valeur dans une variable, pas pour comparer."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$age = 20;   // met 20 dans $age",
+          "$age == 20;  // compare $age à 20"
+        ],
+        "highlight": [
+          3,
+          4
+        ],
+        "cursor": false
+      }
+    },
+    {
+      "id": "triple-equal",
+      "narration": [
+        "Il existe aussi \"===\", qui compare la valeur et aussi le type."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "var_dump(\"5\" == 5);",
+          "var_dump(\"5\" === 5);"
+        ],
+        "active_line": 4
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/language.operators.comparison.php",
+        "kicker": "Documentation PHP · Opérateurs",
+        "heading": "===",
+        "description": "Vrai si les deux valeurs sont identiques et du même type.",
+        "code": "\"5\" == 5   // true\n\"5\" === 5  // false"
+      }
+    },
+    {
+      "id": "triple-equal-run",
+      "narration": [
+        "Par exemple, si je compare le texte \"5\" avec le nombre 5, avec \"==\" c'est vrai, mais avec \"===\" c'est faux."
+      ],
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php index.php",
+            "output": [
+              "bool(true)",
+              "bool(false)"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prefer-triple",
+      "narration": [
+        "C'est pour ça qu'on recommande d'utiliser \"===\" le plus souvent possible."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "var_dump(\"5\" == 5);",
+          "var_dump(\"5\" === 5);"
+        ],
+        "highlight": [
+          4,
+          4
+        ],
+        "cursor": false
+      }
+    },
+    {
+      "id": "boolean",
+      "narration": [
+        "Et en fait une comparaison, c'est juste une valeur qui est soit \"true\", soit \"false\"."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "var_dump(18 >= 18);"
+        ],
+        "active_line": 3
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/language.types.boolean.php",
+        "kicker": "Documentation PHP · Types",
+        "heading": "bool",
+        "description": "Un booléen n'a que deux valeurs possibles : true ou false.",
+        "example": {
+          "label": "Une comparaison donne un booléen",
+          "code": "18 >= 18",
+          "result": "true"
+        }
+      }
+    },
+    {
+      "id": "boolean-run",
+      "narration": [
+        "Si je fais un var_dump de \"18 >= 18\", on voit bien \"bool(true)\"."
+      ],
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php index.php",
+            "output": [
+              "bool(true)"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "outro",
+      "narration": [
+        "Dans cet exemple j'ai écrit l'âge directement dans le code, mais on peut aussi le demander à l'utilisateur dans la console, j'ai fait un tutoriel là-dessus."
+      ],
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$age = 20;",
+          "",
+          "if ($age >= 18) {",
+          "    echo \"Tu es majeur\";",
+          "} else {",
+          "    echo \"Tu es mineur\";",
+          "}"
+        ],
+        "cursor": false
+      }
+    }
+  ]
+}
