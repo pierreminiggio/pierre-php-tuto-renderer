@@ -35,6 +35,7 @@ def find_chrome(env: Mapping[str, str] | None = None, which: Callable[[str], str
 
 
 def chrome_argv(chrome: str, html_path: Path, png_path: Path) -> list[str]:
+    html_path, png_path = html_path.resolve(), png_path.resolve()  # a file URI needs an absolute path
     return [
         chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
         "--allow-file-access-from-files", "--force-device-scale-factor=1",
@@ -56,6 +57,7 @@ def _run(argv: list[str]) -> int:
 def render_frames(root: Path, episode_name: str, out_dir: Path,
                   runner: Runner | None = None, chrome: str | None = None) -> list[Path]:
     """Write out_dir/html/<frame>.html and out_dir/frames/<frame>.png for every step."""
+    root, out_dir = root.resolve(), out_dir.resolve()
     episode = load_episode(root, episode_name)
     steps = resolve_steps(episode)
     runner = runner or _run

@@ -75,3 +75,13 @@ def test_usage(tmp_path):
     lines = []
     assert main([], {}, root=tmp_path, out=lines.append) == 2
     assert main(["nope"], {}, root=tmp_path, out=lines.append) == 2
+
+
+def test_frames_with_a_relative_out_dir_like_the_workflow(monkeypatch, tmp_path):
+    write_episode(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    lines = []
+    code = main(["frames"], {"EPISODE": "8-conditions", "OUT_DIR": "out"}, root=Path.cwd(),
+                runner=fake_runner, chrome="chrome", out=lines.append)
+    assert code == 0, lines
+    assert (tmp_path / "out" / "frames" / "step-01-intro.png").is_file()

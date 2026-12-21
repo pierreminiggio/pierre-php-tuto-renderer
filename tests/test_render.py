@@ -114,3 +114,28 @@ def test_real_chrome_produces_full_hd_frames(tmp_path):
     assert len(frames) == 2
     for frame in frames:
         assert png_size(frame) == (1920, 1080)
+
+
+def _fake_chrome(argv):
+    target = next(a for a in argv if a.startswith("--screenshot=")).split("=", 1)[1]
+    Path(target).write_bytes(b"png")
+    return 0
+
+
+def test_chrome_command_uses_absolute_paths_even_for_relative_ones(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    argv = chrome_argv("chrome", Path("out/html/a.html"), Path("out/frames/a.png"))
+    base = tmp_path.resolve()
+    assert argv[-1] == (base / "out" / "html" / "a.html").as_uri()
+    assert f"--screenshot={base / 'out' / 'frames' / 'a.png'}" in argv
+
+
+def test_relative_output_folder_like_the_workflow(monkeypatch, tmp_path):
+    """The workflow runs with OUT_DIR=out from the repository root."""
+    root = tmp_path / "repo"
+    write_episode(root)
+    monkeypatch.chdir(tmp_path)
+    frames = render_frames(Path("repo"), "8-conditions", Path("out"), runner=_fake_chrome, chrome="chrome")
+    assert len(frames) == 2
+    assert all(frame.is_absolute() and frame.is_file() for frame in frames)
+    assert (tmp_path / "out" / "frames" / "step-01-intro.png").is_file()
