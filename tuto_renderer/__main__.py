@@ -6,11 +6,14 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from pathlib import Path
 from typing import Callable, Mapping
 
 from .episode import Episode, EpisodeError, load_episode
+from .github import GitHub
 from .render import RenderError, Runner, render_frames
+from .voice import DEFAULT_REF, DEFAULT_VOICE, VoiceError, generate_voices
 
 Out = Callable[[str], None]
 
@@ -64,14 +67,65 @@ def frames(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, 
     return 0
 
 
+def _plural(count: int, noun: str) -> str:
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
+def voice(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
+          sleep: Callable[[float], None] | None, clock: Callable[[], float] | None) -> int:
+    private_repo = (env.get("VOICE_CLONER_REPO") or "").strip()
+    if private_repo:
+        out(f"::add-mask::{private_repo}")  # first of all: the name of the private repository must never show
+    episode = _check(env, root, out)
+    if episode is None:
+        return 1
+    token = (env.get("GH_TOKEN") or "").strip()
+    problems = []
+    if not token and github is None:
+        problems.append("GH_TOKEN is not set: it needs the secret VOICE_GENERATOR_TOKEN")
+    if not private_repo:
+        problems.append("VOICE_CLONER_REPO is not set: it needs the secret VOICE_CLONER_REPO (owner/name)")
+    if problems:
+        return _error(problems, out)
+
+    options = {}
+    if sleep:
+        options["sleep"] = sleep
+    if clock:
+        options["clock"] = clock
+    try:
+        result = generate_voices(
+            episode, github or GitHub(token), private_repo, Path(env.get("OUT_DIR") or "out"),
+            voice=env.get("VOICE_NAME") or DEFAULT_VOICE, ref=env.get("VOICE_GENERATOR_REF") or DEFAULT_REF,
+            log=out, **options,
+        )
+    except VoiceError as error:
+        return _error([str(error)], out)
+
+    problems = [f"step '{step_id}': {reason}" for step_id, reason in result.failed.items()]
+    problems += [f"release {tag} could not be deleted from the private repository: delete it by hand"
+                 for tag in result.undeleted]
+    count = len(result.files)
+    _append(env.get("GITHUB_STEP_SUMMARY"),
+            f"### Voices of {episode.name}\n\n{_plural(count, 'audio file')} downloaded, "
+            f"{len(episode.steps) - count} missing.\n")
+    if problems:
+        return _error(problems, out)
+    out(f"{_plural(count, 'audio file')} written, private releases deleted")
+    return 0
+
+
 def main(argv: list[str], env: Mapping[str, str], root: Path | None = None, runner: Runner | None = None,
-         chrome: str | None = None, out: Out = print) -> int:
+         chrome: str | None = None, out: Out = print, github: GitHub | None = None,
+         sleep: Callable[[float], None] | None = None, clock: Callable[[], float] | None = None) -> int:
     root = root or Path.cwd()
-    if len(argv) != 1 or argv[0] not in ("validate", "frames"):
-        out("usage: python -m tuto_renderer validate|frames")
+    if len(argv) != 1 or argv[0] not in ("validate", "frames", "voice"):
+        out("usage: python -m tuto_renderer validate|frames|voice")
         return 2
     if argv[0] == "validate":
         return validate(env, root, out)
+    if argv[0] == "voice":
+        return voice(env, root, out, github, sleep, clock)
     return frames(env, root, out, runner, chrome)
 
 

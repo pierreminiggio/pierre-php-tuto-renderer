@@ -1,9 +1,10 @@
 # pierre-php-tuto-renderer
 
-Renders an episode of the "Apprendre PHP" tutorial series from data: the visuals (PNG frames) today, the cloned voice and the final video in the next increments.
+Renders an episode of the "Apprendre PHP" tutorial series from data: the visuals (PNG frames) and the cloned voice today, the final video in the next increments.
 
 ```
-episodes/<number>-<slug>/episode.json ──► scenes (HTML + CSS) ──► headless Chrome ──► out/frames/step-XX-<id>.png
+episodes/<number>-<slug>/episode.json ─┬─► scenes (HTML + CSS) ─► headless Chrome ─► out/frames/step-XX-<id>.png
+                                       └─► narration ─► voice-generator (1 run per step) ─► out/audio/step-XX-<id>.mp3
 ```
 
 ## Running it
@@ -13,8 +14,25 @@ Actions → **Render episode** → Run workflow.
 | Input | Meaning |
 | --- | --- |
 | `episode` | name of the episode, format `[number]-[slug]`, e.g. `8-conditions`. It must match the folder `episodes/<name>/` |
+| `voice` | generate the voices (default: yes). Untick it to get the frames only |
+| `upload_audio` | upload the audio as the artifact `audio-<episode>` (default: no, see below) |
 
-The workflow validates the name and the episode first (every problem is listed at once), renders one frame per step and uploads them as the artifact `frames-<episode>`.
+The workflow validates the name and the episode first (every problem is listed at once), renders one frame per step and uploads them as the artifact `frames-<episode>`. Then, if `voice` is ticked, it generates the voices.
+
+## Voices
+
+Every step is voiced by its own run of the `generate.yml` workflow of [`pierreminiggio/voice-generator`](https://github.com/pierreminiggio/voice-generator), dispatched through the GitHub API. All the runs start at once and are polled until they finish (timeout 2 h 30). Each run publishes its audio as a release of the **private** repository of voice-generator. We download the file to `out/audio/step-XX-<id>.mp3` (and `out/audio/manifest.json`), then **delete the release and its tag**.
+
+The narration of a step is sent as the inline `text` input, so it is visible in the (public) inputs of the voice-generator run. Every line of the narration becomes a sentence.
+
+Repository secrets to add here (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| --- | --- |
+| `VOICE_GENERATOR_TOKEN` | fine-grained token with **Actions: read and write** on `voice-generator`, and **Contents: read and write** on the private repository (to download then delete the release) |
+| `VOICE_CLONER_REPO` | `owner/name` of the private repository, the same value as the secret of voice-generator |
+
+The name of the private repository is masked in the logs and never printed. The audio is not uploaded by default: the artifacts of a public repository can be downloaded by any signed-in GitHub user, so tick `upload_audio` only if this repository is private.
 
 The first episode created in this repository is number **8**: 7 episodes were published before.
 
@@ -67,6 +85,7 @@ Fonts (Inter and JetBrains Mono, SIL Open Font License) are bundled in `assets/f
 pip install -r requirements-dev.txt
 python -m pytest
 EPISODE=8-conditions OUT_DIR=out python -m tuto_renderer frames
+GH_TOKEN=... VOICE_CLONER_REPO=owner/name EPISODE=8-conditions OUT_DIR=out python -m tuto_renderer voice
 ```
 
 Frames need Chrome (`CHROME_BIN`, or `google-chrome`, `chromium` in the PATH); the tests that need it are skipped otherwise.
@@ -75,6 +94,5 @@ Rules for contributors and agents are in [AGENTS.md](AGENTS.md): TDD, and every 
 
 ## Next increments
 
-1. Voice: call the `voice-generator` action through the GitHub API (repository secret `VOICE_GENERATOR_TOKEN`) with the narration of the episode.
-2. Timing: frame durations from the audio, typing animation of the code.
-3. Video assembly.
+1. Timing: frame durations from the audio, typing animation of the code.
+2. Video assembly.

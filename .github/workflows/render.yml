@@ -9,6 +9,16 @@ on:
         description: "Episode name, format [number]-[slug], e.g. 8-conditions"
         required: true
         type: string
+      voice:
+        description: "Generate the voices (one voice-generator run per step, in parallel)"
+        required: false
+        default: true
+        type: boolean
+      upload_audio:
+        description: "Upload the audio as an artifact. Only for a PRIVATE repository: artifacts of a public one can be downloaded by any signed-in GitHub user"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -16,7 +26,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 180
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
@@ -44,4 +54,21 @@ jobs:
         with:
           name: frames-${{ inputs.episode }}
           path: out/frames
+          if-no-files-found: error
+
+      - name: Generate the voices
+        if: inputs.voice
+        env:
+          EPISODE: ${{ inputs.episode }}
+          OUT_DIR: out
+          GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
+          VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
+        run: python -m tuto_renderer voice
+
+      - name: Upload the audio
+        if: inputs.voice && inputs.upload_audio
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-${{ inputs.episode }}
+          path: out/audio
           if-no-files-found: error

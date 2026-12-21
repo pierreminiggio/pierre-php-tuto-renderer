@@ -49,9 +49,31 @@ def test_actions_are_pinned_to_a_major_version(path):
             assert re.fullmatch(r"[\w./-]+@v\d+", step["uses"]), step["uses"]
 
 
+def test_the_voice_inputs():
+    inputs = load(RENDER)["on"]["workflow_dispatch"]["inputs"]
+    assert list(inputs) == ["episode", "voice", "upload_audio"]
+    assert inputs["voice"]["type"] == "boolean" and inputs["voice"]["default"] is True
+    # plain audio of a public repository can be downloaded by any signed-in GitHub user
+    assert inputs["upload_audio"]["type"] == "boolean" and inputs["upload_audio"]["default"] is False
+
+
+def test_the_voice_step_gets_its_secrets_through_env():
+    voice = next(s for s in steps(load(RENDER)) if s.get("run", "").strip() == "python -m tuto_renderer voice")
+    assert voice["if"] == "inputs.voice"
+    assert voice["env"]["GH_TOKEN"] == "${{ secrets.VOICE_GENERATOR_TOKEN }}"
+    assert voice["env"]["VOICE_CLONER_REPO"] == "${{ secrets.VOICE_CLONER_REPO }}"
+    assert voice["env"]["EPISODE"] == "${{ inputs.episode }}"
+
+
+def test_audio_is_only_uploaded_when_asked():
+    upload = [s for s in steps(load(RENDER)) if s.get("uses", "").startswith("actions/upload-artifact")][1]
+    assert upload["if"] == "inputs.voice && inputs.upload_audio"
+    assert upload["with"]["path"] == "out/audio"
+    assert "${{ inputs.episode }}" in upload["with"]["name"]
+
+
 def test_the_episode_input():
     inputs = load(RENDER)["on"]["workflow_dispatch"]["inputs"]
-    assert list(inputs) == ["episode"]
     assert inputs["episode"]["required"] is True
     assert inputs["episode"]["type"] == "string"
     assert "[number]-[slug]" in inputs["episode"]["description"]
@@ -84,7 +106,9 @@ def test_frames_are_uploaded_as_an_artifact_named_after_the_episode():
 
 def test_readme_documents_the_workflow_input():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "Render episode" in readme and "`episode`" in readme and "[number]-[slug]" in readme
+    assert "Render episode" in readme and "[number]-[slug]" in readme
+    for name in ("`episode`", "`voice`", "`upload_audio`", "VOICE_GENERATOR_TOKEN", "VOICE_CLONER_REPO"):
+        assert name in readme, name
 
 
 @pytest.mark.skipif(shutil.which("actionlint") is None, reason="actionlint not installed")

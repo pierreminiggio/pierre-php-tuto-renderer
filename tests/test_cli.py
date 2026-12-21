@@ -85,3 +85,56 @@ def test_frames_with_a_relative_out_dir_like_the_workflow(monkeypatch, tmp_path)
                 runner=fake_runner, chrome="chrome", out=lines.append)
     assert code == 0, lines
     assert (tmp_path / "out" / "frames" / "step-01-intro.png").is_file()
+
+
+class TestVoiceCommand:
+    ENV = {"EPISODE": "8-conditions", "GH_TOKEN": "tok", "VOICE_CLONER_REPO": "owner/private-repo"}
+
+    def fake_github(self):
+        from tests.test_voice import FakeGitHub
+        return FakeGitHub()
+
+    def test_missing_settings(self, tmp_path):
+        write_episode(tmp_path)
+        for missing in ("GH_TOKEN", "VOICE_CLONER_REPO"):
+            env = {k: v for k, v in self.ENV.items() if k != missing}
+            lines = []
+            assert main(["voice"], env, root=tmp_path, out=lines.append) == 1
+            assert any(missing in line and line.startswith("::error::") for line in lines)
+
+    def test_the_private_repository_name_is_masked_first(self, tmp_path):
+        write_episode(tmp_path)
+        lines = []
+        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
+        main(["voice"], env, root=tmp_path, github=self.fake_github(), sleep=lambda s: None, out=lines.append)
+        assert lines[0] == "::add-mask::owner/private-repo"
+        assert all("owner/private-repo" not in line for line in lines[1:])
+
+    def test_voice_writes_the_audio_and_a_summary(self, tmp_path):
+        write_episode(tmp_path)
+        summary = tmp_path / "summary.md"
+        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out"), "GITHUB_STEP_SUMMARY": str(summary)}
+        lines = []
+        code = main(["voice"], env, root=tmp_path, github=self.fake_github(), sleep=lambda s: None, out=lines.append)
+        assert code == 0, lines
+        assert (tmp_path / "out" / "audio" / "step-01-intro.mp3").is_file()
+        assert "1 audio file" in summary.read_text(encoding="utf-8")
+
+    def test_a_failed_step_fails_the_command(self, tmp_path):
+        from tests.test_voice import FakeGitHub
+        write_episode(tmp_path)
+        github = FakeGitHub(states={"8-01-intro": [("completed", "failure")]})
+        lines = []
+        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
+        code = main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append)
+        assert code == 1
+        assert any(line.startswith("::error::") and "intro" in line for line in lines)
+
+    def test_a_failing_dispatch_is_an_error_line(self, tmp_path):
+        from tests.test_voice import FakeGitHub
+        write_episode(tmp_path)
+        github = FakeGitHub(fail_dispatch="8-01-intro")
+        lines = []
+        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
+        assert main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append) == 1
+        assert any(line.startswith("::error::") for line in lines)
