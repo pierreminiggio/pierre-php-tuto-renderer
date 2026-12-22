@@ -41,10 +41,11 @@ class VoiceResult:
     files: dict[str, Path] = field(default_factory=dict)  # step id -> audio file
     failed: dict[str, str] = field(default_factory=dict)  # step id -> reason
     undeleted: list[str] = field(default_factory=list)  # tags of releases that are still there
+    undeleted_runs: list[int] = field(default_factory=list)  # voice-generator runs that are still there
 
     @property
     def ok(self) -> bool:
-        return not self.failed and not self.undeleted
+        return not self.failed and not self.undeleted and not self.undeleted_runs
 
 
 def plan_jobs(episode: Episode) -> list[VoiceJob]:
@@ -83,7 +84,12 @@ def generate_voices(
         try:
             run_id = github.dispatch(workflow_repo, workflow_file, ref, dispatch_inputs(job, voice))
         except GitHubError as error:
-            raise VoiceError(f"step {job.step_index} ({job.step_id}): {error}") from error
+            started = [run for _, run in runs.values()]
+            for started_id in started:
+                _cancel(github, workflow_repo, started_id)
+            note = (f"; the runs already started ({', '.join(map(str, started))}) were cancelled, delete them by hand"
+                    if started else "")
+            raise VoiceError(f"step {job.step_index} ({job.step_id}): {error}{note}") from error
         runs[job.step_id] = (job, run_id)
         log(f"step {job.step_index} ({job.step_id}): voice run {run_id} started")
 
@@ -102,26 +108,42 @@ def generate_voices(
                 if poll_errors[step_id] >= MAX_POLL_ERRORS:
                     del pending[step_id]
                     result.failed[step_id] = f"cannot read the run state: {error}"
+                    _cancel(github, workflow_repo, run_id)
+                    result.undeleted_runs.append(run_id)
                 continue
             poll_errors[step_id] = 0
             if status != "completed":
                 continue
             del pending[step_id]
-            if conclusion != "success":
+            if conclusion == "success":
+                _collect(github, private_repo, job, run_id, audio_dir, result)
+            else:
                 result.failed[step_id] = f"the voice-generator run ended with '{conclusion}'"
-                continue
-            _collect(github, private_repo, job, run_id, audio_dir, result)
+            # finished, successful or not: its inputs (the narration) are public, so the run goes away
+            try:
+                github.delete_run(workflow_repo, run_id)
+            except GitHubError:
+                result.undeleted_runs.append(run_id)
             log(f"step {job.step_index} ({job.step_id}): " + ("audio downloaded" if step_id in result.files else "failed"))
         if not pending:
             break
         if clock() - started >= timeout_seconds:
-            for step_id in pending:
+            for step_id, (_, run_id) in pending.items():
                 result.failed[step_id] = "timed out waiting for the voice-generator run"
+                _cancel(github, workflow_repo, run_id)  # a running run cannot be deleted: it is reported
+                result.undeleted_runs.append(run_id)
             break
         sleep(poll_seconds)
 
     _write_manifest(episode, jobs, result, audio_dir)
     return result
+
+
+def _cancel(github: GitHub, repo: str, run_id: int) -> None:
+    try:
+        github.cancel_run(repo, run_id)
+    except GitHubError:
+        pass  # best effort: the run is reported anyway
 
 
 def _collect(github: GitHub, private_repo: str, job: VoiceJob, run_id: int, audio_dir: Path, result: VoiceResult) -> None:

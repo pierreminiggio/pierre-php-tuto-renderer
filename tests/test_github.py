@@ -99,6 +99,22 @@ class TestReleases:
             ("DELETE", "https://api.github.com/repos/o/private/git/refs/tags/voice-a-1"),
         ]
 
+    def test_delete_and_cancel_a_run(self):
+        transport = Transport(reply(204), reply(202))
+        github = GitHub(TOKEN, transport)
+        github.delete_run("o/voice", 77)
+        github.cancel_run("o/voice", 78)
+        assert [(m, u) for m, u, _, _ in transport.requests] == [
+            ("DELETE", "https://api.github.com/repos/o/voice/actions/runs/77"),
+            ("POST", "https://api.github.com/repos/o/voice/actions/runs/78/cancel"),
+        ]
+
+    def test_run_deletion_and_cancel_errors(self):
+        with pytest.raises(GitHubError, match="403"):
+            GitHub(TOKEN, Transport(reply(403, {"message": "forbidden"}))).delete_run("o/v", 1)
+        with pytest.raises(GitHubError, match="409"):
+            GitHub(TOKEN, Transport(reply(409, {"message": "conflict"}))).cancel_run("o/v", 1)
+
     def test_delete_failure_is_an_error(self):
         with pytest.raises(GitHubError, match="403"):
             GitHub(TOKEN, Transport(reply(403, {"message": "forbidden"}))).delete_release("o/p", 7)

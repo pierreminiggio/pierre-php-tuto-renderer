@@ -15,6 +15,7 @@ Actions → **Render episode** → Run workflow.
 | --- | --- |
 | `episode` | name of the episode, format `[number]-[slug]`, e.g. `8-conditions`. It must match the folder `episodes/<name>/` |
 | `voice` | generate the voices (default: yes). Untick it to get the frames only |
+| `upload_video` | upload the finished video as the artifact `video-<episode>` (default: yes, only when voices are generated; see below) |
 | `upload_audio` | upload the audio as the artifact `audio-<episode>` (default: no, see below) |
 
 The workflow validates the name and the episode first (every problem is listed at once), renders one frame per step and uploads them as the artifact `frames-<episode>`. Then, if `voice` is ticked, it generates the voices.
@@ -92,7 +93,13 @@ Frames need Chrome (`CHROME_BIN`, or `google-chrome`, `chromium` in the PATH); t
 
 Rules for contributors and agents are in [AGENTS.md](AGENTS.md): TDD, and every increment delivered as a zip plus the list of `rm` commands.
 
+## The video
+
+Once the voices are there, each step becomes a clip (its frame shown for the length of its audio, plus 0.25 s before and 0.45 s after), and the clips are concatenated into `out/video/episode.mp4` (1920x1080, H.264 + AAC). `out/video/timeline.json` gives the start and duration of every step (useful later for subtitles). The video is uploaded as the artifact `video-<episode>`; as for the audio, artifacts of a public repository can be downloaded by any signed-in GitHub user, so untick `upload_video` if you do not want that.
+
+Every voice-generator run is deleted as soon as it has finished (success or failure), since its inputs contain the narration. This is why the token needs **Actions: read and write** on `voice-generator`. A run that cannot be deleted is reported as an error in the log: delete it by hand.
+
 ## Next increments
 
-1. Timing: frame durations from the audio, typing animation of the code.
-2. Video assembly.
+1. Typing animation of the code.
+2. Subtitles (.sbv) from `timeline.json`, title card.

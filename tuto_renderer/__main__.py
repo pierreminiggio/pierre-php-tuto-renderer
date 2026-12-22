@@ -13,6 +13,7 @@ from typing import Callable, Mapping
 from .episode import Episode, EpisodeError, load_episode
 from .github import GitHub
 from .render import RenderError, Runner, render_frames
+from .video import Probe, VideoError, build_video
 from .voice import DEFAULT_REF, DEFAULT_VOICE, VoiceError, generate_voices
 
 Out = Callable[[str], None]
@@ -105,27 +106,50 @@ def voice(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
     problems = [f"step '{step_id}': {reason}" for step_id, reason in result.failed.items()]
     problems += [f"release {tag} could not be deleted from the private repository: delete it by hand"
                  for tag in result.undeleted]
+    problems += [f"run {run_id} of voice-generator could not be deleted: delete it by hand"
+                 for run_id in result.undeleted_runs]
     count = len(result.files)
     _append(env.get("GITHUB_STEP_SUMMARY"),
             f"### Voices of {episode.name}\n\n{_plural(count, 'audio file')} downloaded, "
             f"{len(episode.steps) - count} missing.\n")
     if problems:
         return _error(problems, out)
-    out(f"{_plural(count, 'audio file')} written, private releases deleted")
+    out(f"{_plural(count, 'audio file')} written, private releases and voice-generator runs deleted")
+    return 0
+
+
+def video(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, ffmpeg: str | None,
+          probe: Probe | None) -> int:
+    episode = _check(env, root, out)
+    if episode is None:
+        return 1
+    out_dir = Path(env.get("OUT_DIR") or "out")
+    try:
+        result = build_video(episode, out_dir / "frames", out_dir / "audio", out_dir / "video",
+                             runner=runner, probe=probe, ffmpeg=ffmpeg)
+    except VideoError as error:
+        return _error(error.problems, out)
+    minutes, seconds = divmod(round(result.total_seconds), 60)
+    _append(env.get("GITHUB_STEP_SUMMARY"),
+            f"### Video of {episode.name}\n\nepisode.mp4, {minutes}:{seconds:02d}, {_plural(len(result.clips), 'step')}.\n")
+    out(f"episode.mp4 written in {out_dir / 'video'} ({minutes}:{seconds:02d})")
     return 0
 
 
 def main(argv: list[str], env: Mapping[str, str], root: Path | None = None, runner: Runner | None = None,
          chrome: str | None = None, out: Out = print, github: GitHub | None = None,
-         sleep: Callable[[float], None] | None = None, clock: Callable[[], float] | None = None) -> int:
+         sleep: Callable[[float], None] | None = None, clock: Callable[[], float] | None = None,
+         ffmpeg: str | None = None, probe: Probe | None = None) -> int:
     root = root or Path.cwd()
-    if len(argv) != 1 or argv[0] not in ("validate", "frames", "voice"):
-        out("usage: python -m tuto_renderer validate|frames|voice")
+    if len(argv) != 1 or argv[0] not in ("validate", "frames", "voice", "video"):
+        out("usage: python -m tuto_renderer validate|frames|voice|video")
         return 2
     if argv[0] == "validate":
         return validate(env, root, out)
     if argv[0] == "voice":
         return voice(env, root, out, github, sleep, clock)
+    if argv[0] == "video":
+        return video(env, root, out, runner, ffmpeg, probe)
     return frames(env, root, out, runner, chrome)
 
 

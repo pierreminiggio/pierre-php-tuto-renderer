@@ -132,3 +132,13 @@ class GitHub:
         response = self._call("DELETE", f"/repos/{repo}/git/refs/tags/{tag}")
         if response.status != 204:
             raise self._fail("deleting a tag", response)
+
+    def delete_run(self, repo: str, run_id: int) -> None:
+        response = self._call("DELETE", f"/repos/{repo}/actions/runs/{run_id}")
+        if response.status != 204:
+            raise self._fail("deleting a workflow run", response)
+
+    def cancel_run(self, repo: str, run_id: int) -> None:
+        response = self._call("POST", f"/repos/{repo}/actions/runs/{run_id}/cancel")
+        if response.status != 202:
+            raise self._fail("cancelling a workflow run", response)

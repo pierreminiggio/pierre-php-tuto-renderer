@@ -33,13 +33,14 @@ class Clock:
 
 
 class FakeGitHub:
-    def __init__(self, states=None, missing_release=(), missing_asset=(), fail_dispatch=None, fail_delete=False):
+    def __init__(self, states=None, missing_release=(), missing_asset=(), fail_dispatch=None, fail_delete=False,
+                 fail_delete_run=False):
         self.calls: list[tuple] = []
         self.dispatched: dict[int, str] = {}
         self.inputs: dict[str, dict] = {}
         self.states = states or {}
         self.missing_release, self.missing_asset = set(missing_release), set(missing_asset)
-        self.fail_dispatch, self.fail_delete = fail_dispatch, fail_delete
+        self.fail_dispatch, self.fail_delete, self.fail_delete_run = fail_dispatch, fail_delete, fail_delete_run
 
     def dispatch(self, repo, workflow, ref, inputs):
         stem = inputs["output_name"]
@@ -75,6 +76,14 @@ class FakeGitHub:
 
     def delete_tag(self, repo, tag):
         self.calls.append(("delete_tag", repo, tag))
+
+    def delete_run(self, repo, run_id):
+        self.calls.append(("delete_run", repo, run_id))
+        if self.fail_delete_run:
+            raise GitHubError("delete failed: HTTP 403")
+
+    def cancel_run(self, repo, run_id):
+        self.calls.append(("cancel_run", repo, run_id))
 
 
 def run(github, tmp_path, clock=None, **options):
@@ -184,3 +193,53 @@ class TestGenerate:
         run(github, tmp_path, voice="marie", ref="dev")
         assert github.inputs["8-01-intro"]["voice"] == "marie"
         assert github.calls[0][4] == "dev"
+
+
+VOICE_REPO = "pierreminiggio/voice-generator"
+
+
+class TestRunCleanup:
+    """A voice-generator run shows the narration in its public inputs: it is deleted once it has finished."""
+
+    def test_every_run_is_deleted_after_success(self, tmp_path):
+        github = FakeGitHub()
+        result = run(github, tmp_path)
+        for run_id in (1000, 1001, 1002):
+            assert ("delete_run", VOICE_REPO, run_id) in github.calls
+        assert result.ok and result.undeleted_runs == []
+
+    def test_the_run_is_deleted_after_its_release(self, tmp_path):
+        github = FakeGitHub()
+        run(github, tmp_path)
+        assert github.calls.index(("delete_tag", PRIVATE, "voice-8-01-intro-1000")) < github.calls.index(
+            ("delete_run", VOICE_REPO, 1000))
+
+    def test_a_failed_run_is_deleted_too(self, tmp_path):
+        github = FakeGitHub(states={"8-02-run": [("completed", "failure")]})
+        result = run(github, tmp_path)
+        assert ("delete_run", VOICE_REPO, 1001) in github.calls
+        assert not result.ok and result.undeleted_runs == []
+
+    def test_the_run_is_deleted_even_when_its_release_is_missing(self, tmp_path):
+        github = FakeGitHub(missing_release={"8-01-intro"})
+        run(github, tmp_path)
+        assert ("delete_run", VOICE_REPO, 1000) in github.calls
+
+    def test_a_run_that_cannot_be_deleted_is_reported(self, tmp_path):
+        result = run(FakeGitHub(fail_delete_run=True), tmp_path)
+        assert not result.ok
+        assert result.undeleted_runs == [1000, 1001, 1002]
+        assert set(result.files) == {"intro", "run", "end"}
+
+    def test_runs_that_time_out_are_cancelled_and_reported(self, tmp_path):
+        github = FakeGitHub(states={"8-03-end": [("in_progress", None)]})
+        result = run(github, tmp_path, poll_seconds=30, timeout_seconds=100)
+        assert ("cancel_run", VOICE_REPO, 1002) in github.calls
+        assert ("delete_run", VOICE_REPO, 1002) not in github.calls
+        assert result.undeleted_runs == [1002]
+
+    def test_a_failing_dispatch_cancels_the_runs_already_started(self, tmp_path):
+        github = FakeGitHub(fail_dispatch="8-02-run")
+        with pytest.raises(VoiceError, match="1000"):
+            run(github, tmp_path)
+        assert ("cancel_run", VOICE_REPO, 1000) in github.calls

@@ -138,3 +138,50 @@ class TestVoiceCommand:
         env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
         assert main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append) == 1
         assert any(line.startswith("::error::") for line in lines)
+
+
+    def test_a_run_that_cannot_be_deleted_fails_the_command(self, tmp_path):
+        from tests.test_voice import FakeGitHub
+        write_episode(tmp_path)
+        lines = []
+        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
+        code = main(["voice"], env, root=tmp_path, github=FakeGitHub(fail_delete_run=True),
+                    sleep=lambda s: None, out=lines.append)
+        assert code == 1
+        assert any("run 1000" in line and "could not be deleted" in line for line in lines)
+
+
+class TestVideoCommand:
+    def prepare(self, tmp_path):
+        write_episode(tmp_path)
+        out = tmp_path / "out"
+        (out / "frames").mkdir(parents=True)
+        (out / "audio").mkdir(parents=True)
+        (out / "frames" / "step-01-intro.png").write_bytes(b"png")
+        (out / "audio" / "step-01-intro.mp3").write_bytes(b"mp3")
+        return out
+
+    def test_video_is_built_and_summarized(self, tmp_path):
+        out = self.prepare(tmp_path)
+        summary = tmp_path / "summary.md"
+        env = {"EPISODE": "8-conditions", "OUT_DIR": str(out), "GITHUB_STEP_SUMMARY": str(summary)}
+        lines = []
+        code = main(["video"], env, root=tmp_path, runner=fake_runner_any, ffmpeg="ffmpeg", probe=lambda p: 2.0,
+                    out=lines.append)
+        assert code == 0, lines
+        assert (out / "video" / "episode.mp4").is_file()
+        assert "8-conditions" in summary.read_text(encoding="utf-8")
+
+    def test_missing_files_fail_with_error_lines(self, tmp_path):
+        write_episode(tmp_path)
+        lines = []
+        env = {"EPISODE": "8-conditions", "OUT_DIR": str(tmp_path / "out")}
+        code = main(["video"], env, root=tmp_path, runner=fake_runner_any, ffmpeg="ffmpeg", probe=lambda p: 2.0,
+                    out=lines.append)
+        assert code == 1
+        assert lines and all(line.startswith("::error::") for line in lines)
+
+
+def fake_runner_any(argv):
+    Path(argv[-1]).write_bytes(b"video")
+    return 0
