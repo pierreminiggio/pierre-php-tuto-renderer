@@ -199,3 +199,28 @@ class TestListReleases:
         with pytest.raises(GitHubError) as error:
             GitHub(TOKEN, Transport(reply(403, {"message": "no"}))).list_releases("o/r")
         assert "403" in str(error.value) and "o/r" not in str(error.value)
+
+
+class TestFailedJobLog:
+    JOBS = {"jobs": [{"id": 7, "conclusion": "success"}, {"id": 8, "conclusion": "failure"}]}
+    LOG = b"2026-12-22T21:00:00.1234567Z first\n2026-12-22T21:00:01.0000000Z \n2026-12-22T21:00:02.5Z RuntimeError: boom\n"
+
+    def test_the_end_of_the_log_of_the_failed_job_without_timestamps(self):
+        transport = Transport(reply(200, self.JOBS), reply(302, headers={"Location": "https://logs.example/x"}),
+                              reply(200, raw=self.LOG))
+        lines = GitHub(TOKEN, transport).failed_job_log("o/r", 5)
+        assert lines == ["first", "RuntimeError: boom"]
+        assert transport.requests[1][1].endswith("/repos/o/r/actions/jobs/8/logs")
+        assert "Authorization" not in transport.requests[2][2]  # the signed address is read without the token
+
+    def test_only_the_last_lines_are_kept(self):
+        log = "\n".join(f"line {n}" for n in range(100)).encode()
+        transport = Transport(reply(200, self.JOBS), reply(200, raw=log))
+        assert GitHub(TOKEN, transport).failed_job_log("o/r", 5, lines=3) == ["line 97", "line 98", "line 99"]
+
+    def test_no_job_gives_no_lines(self):
+        assert GitHub(TOKEN, Transport(reply(200, {"jobs": []}))).failed_job_log("o/r", 5) == []
+
+    def test_errors_are_github_errors(self):
+        with pytest.raises(GitHubError, match="403"):
+            GitHub(TOKEN, Transport(reply(403, {"message": "no"}))).failed_job_log("o/r", 5)

@@ -5,6 +5,7 @@ Error messages never contain the token nor a URL: the logs of a workflow can be 
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -102,6 +103,27 @@ class GitHub:
             raise self._fail("reading a workflow run", response)
         payload = response.json()
         return payload["status"], payload.get("conclusion")
+
+    def failed_job_log(self, repo: str, run_id: int, lines: int = 25) -> list[str]:
+        """The last lines of the log of the failed job of a run (to say why a voice failed)."""
+        response = self._call("GET", f"/repos/{repo}/actions/runs/{run_id}/jobs")
+        if response.status != 200:
+            raise self._fail("reading the jobs of a workflow run", response)
+        jobs = (response.json() or {}).get("jobs") or []
+        job = next((j for j in jobs if j.get("conclusion") == "failure"), jobs[0] if jobs else None)
+        if job is None:
+            return []
+        response = self._call("GET", f"/repos/{repo}/actions/jobs/{job['id']}/logs")
+        if response.status in REDIRECTS:
+            location = response.header("location")
+            if not location:
+                raise GitHubError("reading a job log failed: redirect without a location")
+            response = self._transport("GET", location, {"User-Agent": "pierre-php-tuto-renderer"}, None)
+        if response.status != 200:
+            raise self._fail("reading a job log", response)
+        text = response.body.decode("utf-8", errors="replace")
+        cleaned = [re.sub(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ", "", line).rstrip()[:300] for line in text.splitlines()]
+        return [line for line in cleaned if line][-lines:]
 
     def release_by_tag(self, repo: str, tag: str) -> dict | None:
         response = self._call("GET", f"/repos/{repo}/releases/tags/{tag}")

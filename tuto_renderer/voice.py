@@ -203,7 +203,12 @@ def generate_segment(
 
     problem = None
     if conclusion != "success":
-        problem = f"{job.stem}: the voice-generator run ended with '{conclusion}'"
+        problem = f"{job.stem}: the voice-generator run ended with '{conclusion}' (the end of its log is above)"
+        try:  # the run is deleted just below: this is the only time its log can be read
+            for line in github.failed_job_log(workflow_repo, run_id):
+                log(f"  voice-generator log | {line}")
+        except GitHubError as error:
+            log(f"  voice-generator log | not readable: {error}")
     else:
         tag = f"voice-{job.stem}-{run_id}"
         try:

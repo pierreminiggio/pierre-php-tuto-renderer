@@ -83,6 +83,12 @@ class FakeGitHub:
         if self.fail_delete_run:
             raise GitHubError("delete failed: HTTP 403")
 
+    log_lines = ["Traceback (most recent call last):", "RuntimeError: boom"]
+
+    def failed_job_log(self, repo, run_id, lines=25):
+        self.calls.append(("log", run_id))
+        return list(self.log_lines)
+
     def cancel_run(self, repo, run_id):
         self.calls.append(("cancel_run", repo, run_id))
 

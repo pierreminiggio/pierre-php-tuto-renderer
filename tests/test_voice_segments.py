@@ -80,6 +80,26 @@ class TestGenerateSegment:
             segment(github)
         assert any(c[0] == "delete_run" for c in github.calls)
 
+    def test_the_end_of_the_log_of_a_failed_run_is_printed_before_the_run_is_deleted(self):
+        github = Fake(states={I: [("completed", "failure")]})
+        lines = []
+        with pytest.raises(VoiceError):
+            segment(github, log=lines.append)
+        assert "  voice-generator log | RuntimeError: boom" in lines
+        assert [c[0] for c in github.calls].index("log") < [c[0] for c in github.calls].index("delete_run")
+
+    def test_an_unreadable_log_does_not_hide_the_failure(self):
+        github = Fake(states={I: [("completed", "failure")]})
+
+        def boom(repo, run_id, lines=25):
+            raise GitHubError("HTTP 403")
+
+        github.failed_job_log = boom
+        lines = []
+        with pytest.raises(VoiceError, match="'failure'"):
+            segment(github, log=lines.append)
+        assert any("not readable" in line for line in lines)
+
     def test_a_missing_release_fails_the_job(self):
         github = Fake(missing_release=[I])
         with pytest.raises(VoiceError, match="release .* not found"):
