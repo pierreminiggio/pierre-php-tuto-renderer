@@ -192,3 +192,100 @@ class TestVideoCommand:
 def fake_runner_any(argv):
     Path(argv[-1]).write_bytes(b"video")
     return 0
+
+
+class TestPlanCommand:
+    def test_the_segments_are_written_as_a_json_matrix_output(self, tmp_path):
+        write_episode(tmp_path)
+        output = tmp_path / "output.txt"
+        lines = []
+        code = main(["plan"], {"EPISODE": "8-conditions", "GITHUB_OUTPUT": str(output)}, root=tmp_path, out=lines.append)
+        assert code == 0, lines
+        text = output.read_text(encoding="utf-8")
+        assert text.startswith("segments=") and json.loads(text.split("=", 1)[1]) == ["8-01-intro-l1s1"]
+        assert any("1 voice segment" in line for line in lines)
+
+    def test_without_an_output_file_the_list_is_only_printed(self, tmp_path):
+        write_episode(tmp_path)
+        lines = []
+        assert main(["plan"], {"EPISODE": "8-conditions"}, root=tmp_path, out=lines.append) == 0
+
+    def test_an_invalid_episode_is_an_error(self, tmp_path):
+        lines = []
+        assert main(["plan"], {"EPISODE": "8-nope"}, root=tmp_path, out=lines.append) == 1
+        assert lines[0].startswith("::error::")
+
+    def test_a_matrix_is_limited_to_256_jobs(self, tmp_path):
+        folder = tmp_path / "episodes" / "8-many"
+        folder.mkdir(parents=True)
+        steps = [{"id": f"s{n}", "narration": ["a"], **({"left": {"type": "tutorials"}, "middle": {
+            "type": "code", "tabs": ["a.php"], "active_tab": "a.php", "lines": ["<?php"]}, "right": {
+            "type": "doc", "heading": "if"}} if n == 0 else {})} for n in range(257)]
+        (folder / "episode.json").write_text(json.dumps({"number": 8, "slug": "many", "title": "t",
+                                                         "title_file": "t.txt", "steps": steps}), encoding="utf-8")
+        lines = []
+        assert main(["plan"], {"EPISODE": "8-many"}, root=tmp_path, out=lines.append) == 1
+        assert any("256" in line for line in lines)
+
+
+class TestSingleSegmentAndCollect:
+    ENV = {"EPISODE": "8-conditions", "GH_TOKEN": "tok", "VOICE_CLONER_REPO": "owner/private-repo"}
+
+    def github(self):
+        from tests.test_voice_segments import Fake
+        return Fake()
+
+    def test_voice_with_a_segment_generates_only_that_one(self, tmp_path):
+        write_episode(tmp_path)
+        github = self.github()
+        lines = []
+        env = {**self.ENV, "SEGMENT": "8-01-intro-l1s1", "OUT_DIR": str(tmp_path / "out")}
+        code = main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append)
+        assert code == 0, lines
+        assert lines[0] == "::add-mask::owner/private-repo"
+        assert [c for c in github.calls if c[0] == "dispatch"] == [("dispatch", "8-01-intro-l1s1",
+                                                                    "pierreminiggio/voice-generator", "generate.yml", "main")]
+        assert not (tmp_path / "out" / "audio").exists()
+
+    def test_an_unknown_segment_is_refused_before_anything_is_dispatched(self, tmp_path):
+        write_episode(tmp_path)
+        github = self.github()
+        lines = []
+        env = {**self.ENV, "SEGMENT": "8-99-nope-l1s1"}
+        assert main(["voice"], env, root=tmp_path, github=github, out=lines.append) == 1
+        assert github.calls == [] and any(line.startswith("::error::") for line in lines)
+
+    def test_a_failing_segment_is_an_error_line(self, tmp_path):
+        from tests.test_voice_segments import Fake
+        write_episode(tmp_path)
+        github = Fake(states={"8-01-intro-l1s1": [("completed", "failure")]})
+        lines = []
+        env = {**self.ENV, "SEGMENT": "8-01-intro-l1s1"}
+        assert main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append) == 1
+        assert any(line.startswith("::error::") and "failure" in line for line in lines)
+
+    def test_collect_downloads_the_audio_and_summarizes(self, tmp_path):
+        from tests.test_voice_segments import Fake
+        write_episode(tmp_path)
+        github = Fake(existing=[("8-01-intro-l1s1", 2000)])
+        summary = tmp_path / "summary.md"
+        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out"), "GITHUB_STEP_SUMMARY": str(summary)}
+        lines = []
+        code = main(["collect"], env, root=tmp_path, github=github, out=lines.append)
+        assert code == 0, lines
+        assert lines[0] == "::add-mask::owner/private-repo"
+        assert (tmp_path / "out" / "audio" / "step-01-intro-l1s1.mp3").is_file()
+        assert github.releases == {} and "1 audio file" in summary.read_text(encoding="utf-8")
+
+    def test_collect_with_a_missing_segment_fails(self, tmp_path):
+        write_episode(tmp_path)
+        lines = []
+        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
+        assert main(["collect"], env, root=tmp_path, github=self.github(), out=lines.append) == 1
+        assert any(line.startswith("::error::") and "8-01-intro-l1s1" in line for line in lines)
+
+    def test_collect_needs_the_secrets(self, tmp_path):
+        write_episode(tmp_path)
+        lines = []
+        assert main(["collect"], {"EPISODE": "8-conditions"}, root=tmp_path, out=lines.append) == 1
+        assert any("GH_TOKEN" in line for line in lines) and any("VOICE_CLONER_REPO" in line for line in lines)

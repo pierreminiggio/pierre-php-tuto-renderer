@@ -179,3 +179,23 @@ class TestRealTransport:
         with pytest.raises(GitHubError) as error:
             urllib_transport("GET", "http://127.0.0.1:9/secret-path", {}, None)
         assert "secret-path" not in str(error.value)
+
+
+class TestListReleases:
+    def test_pages_are_read_until_a_short_one(self):
+        full = [{"id": n, "tag_name": f"t{n}"} for n in range(100)]
+        transport = Transport(reply(200, full), reply(200, [{"id": 100, "tag_name": "t100"}]))
+        releases = GitHub(TOKEN, transport).list_releases("o/r")
+        assert len(releases) == 101
+        assert [r[1] for r in transport.requests] == [
+            "https://api.github.com/repos/o/r/releases?per_page=100&page=1",
+            "https://api.github.com/repos/o/r/releases?per_page=100&page=2",
+        ]
+
+    def test_no_release_is_an_empty_list(self):
+        assert GitHub(TOKEN, Transport(reply(200, []))).list_releases("o/r") == []
+
+    def test_an_error_is_a_github_error_without_the_url(self):
+        with pytest.raises(GitHubError) as error:
+            GitHub(TOKEN, Transport(reply(403, {"message": "no"}))).list_releases("o/r")
+        assert "403" in str(error.value) and "o/r" not in str(error.value)

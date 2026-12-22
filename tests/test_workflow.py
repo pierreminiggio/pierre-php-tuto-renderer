@@ -58,34 +58,65 @@ def test_the_voice_inputs():
     assert inputs["upload_audio"]["type"] == "boolean" and inputs["upload_audio"]["default"] is False
 
 
-def test_the_voice_step_gets_its_secrets_through_env():
-    voice = next(s for s in steps(load(RENDER)) if s.get("run", "").strip() == "python -m tuto_renderer voice")
+def jobs(workflow=None):
+    return (workflow or load(RENDER))["jobs"]
+
+
+def commands(job: dict) -> list[str]:
+    return [step.get("run", "").strip() for step in job["steps"]]
+
+
+def uploads(job: dict) -> list[dict]:
+    return [s for s in job["steps"] if s.get("uses", "").startswith("actions/upload-artifact")]
+
+
+def test_the_work_is_split_in_three_jobs():
+    assert list(jobs()) == ["prepare", "voice", "video"]
+    assert jobs()["voice"]["needs"] == "prepare"
+    assert jobs()["video"]["needs"] == ["prepare", "voice"]
+
+
+def test_each_voice_is_its_own_job_that_can_be_re_run_alone():
+    voice = jobs()["voice"]
     assert voice["if"] == "inputs.voice"
-    assert voice["env"]["GH_TOKEN"] == "${{ secrets.VOICE_GENERATOR_TOKEN }}"
-    assert voice["env"]["VOICE_CLONER_REPO"] == "${{ secrets.VOICE_CLONER_REPO }}"
-    assert voice["env"]["EPISODE"] == "${{ inputs.episode }}"
+    assert voice["strategy"]["fail-fast"] is False
+    assert voice["strategy"]["matrix"] == {"segment": "${{ fromJSON(needs.prepare.outputs.segments) }}"}
+    assert "${{ matrix.segment }}" in voice["name"]
+    assert jobs()["prepare"]["outputs"] == {"segments": "${{ steps.plan.outputs.segments }}"}
+    plan = next(s for s in jobs()["prepare"]["steps"] if s.get("id") == "plan")
+    assert plan["run"].strip() == "python -m tuto_renderer plan" and "if" not in plan
 
 
-def test_audio_is_only_uploaded_when_asked():
-    upload = [s for s in steps(load(RENDER)) if s.get("uses", "").startswith("actions/upload-artifact")][1]
-    assert upload["if"] == "inputs.voice && inputs.upload_audio"
-    assert upload["with"]["path"] == "out/audio"
-    assert "${{ inputs.episode }}" in upload["with"]["name"]
+def test_the_voice_job_gets_its_secrets_and_its_segment_through_env():
+    step = next(s for s in jobs()["voice"]["steps"] if s.get("run", "").strip() == "python -m tuto_renderer voice")
+    assert step["env"]["GH_TOKEN"] == "${{ secrets.VOICE_GENERATOR_TOKEN }}"
+    assert step["env"]["VOICE_CLONER_REPO"] == "${{ secrets.VOICE_CLONER_REPO }}"
+    assert step["env"]["SEGMENT"] == "${{ matrix.segment }}"
+    assert step["env"]["EPISODE"] == "${{ inputs.episode }}"
 
 
-def test_the_video_is_assembled_after_the_voices_and_uploaded():
-    workflow_steps = steps(load(RENDER))
-    names = [s.get("name", "").lower() for s in workflow_steps]
-    commands = [s.get("run", "").strip() for s in workflow_steps]
-    assert any("ffmpeg" in name for name in names)
-    assert commands.index("python -m tuto_renderer voice") < commands.index("python -m tuto_renderer video")
-    video = next(s for s in workflow_steps if s.get("run", "").strip() == "python -m tuto_renderer video")
-    assert video["if"] == "inputs.voice"
-    assert video["env"]["EPISODE"] == "${{ inputs.episode }}"
-    upload = [s for s in workflow_steps if s.get("uses", "").startswith("actions/upload-artifact")][2]
-    assert upload["if"] == "inputs.voice && inputs.upload_video"
-    assert upload["with"]["path"] == "out/video/episode.mp4"
-    assert "${{ inputs.episode }}" in upload["with"]["name"]
+def test_the_frames_are_shared_with_the_video_job_through_an_artifact():
+    prepare, video = jobs()["prepare"], jobs()["video"]
+    frames = uploads(prepare)[0]
+    assert "${{ inputs.episode }}" in frames["with"]["name"]
+    assert {"out/frames", "out/states", "out/animation.json"} <= set(frames["with"]["path"].split())
+    download = next(s for s in video["steps"] if s.get("uses", "").startswith("actions/download-artifact"))
+    assert download["with"] == {"name": frames["with"]["name"], "path": "out"}
+
+
+def test_the_audio_is_collected_then_the_video_assembled_and_uploaded():
+    video = jobs()["video"]
+    run = commands(video)
+    assert run.index("python -m tuto_renderer collect") < run.index("python -m tuto_renderer video")
+    collect = next(s for s in video["steps"] if s.get("run", "").strip() == "python -m tuto_renderer collect")
+    assert collect["env"]["GH_TOKEN"] == "${{ secrets.VOICE_GENERATOR_TOKEN }}"
+    assert collect["env"]["VOICE_CLONER_REPO"] == "${{ secrets.VOICE_CLONER_REPO }}"
+    assert any("ffmpeg" in s.get("name", "").lower() for s in video["steps"])
+    audio, final = uploads(video)
+    # plain audio of a public repository can be downloaded by any signed-in GitHub user
+    assert audio["if"] == "inputs.upload_audio" and audio["with"]["path"] == "out/audio"
+    assert final["if"] == "inputs.upload_video" and final["with"]["path"] == "out/video/episode.mp4"
+    assert "${{ inputs.episode }}" in final["with"]["name"]
 
 
 def test_the_episode_input():
@@ -95,35 +126,24 @@ def test_the_episode_input():
     assert "[number]-[slug]" in inputs["episode"]["description"]
 
 
-def test_episode_is_passed_through_env_to_validate_then_frames():
-    workflow_steps = steps(load(RENDER))
-    commands = [s["run"].strip() for s in workflow_steps if "run" in s]
-    assert commands.index("python -m tuto_renderer validate") < commands.index("python -m tuto_renderer frames")
-    for step in workflow_steps:
-        if step.get("run", "").startswith("python -m tuto_renderer"):
-            assert step["env"]["EPISODE"] == "${{ inputs.episode }}"
+def test_episode_is_passed_through_env_to_every_command():
+    for job in jobs().values():
+        for step in job["steps"]:
+            if step.get("run", "").startswith("python -m tuto_renderer"):
+                assert step["env"]["EPISODE"] == "${{ inputs.episode }}"
 
 
 def test_validation_happens_before_anything_heavy():
-    names = [s.get("name", "") for s in steps(load(RENDER))]
-    uses = [s.get("uses", "") for s in steps(load(RENDER))]
-    validate = next(i for i, s in enumerate(steps(load(RENDER))) if s.get("run", "").strip().endswith("validate"))
-    upload = next(i for i, u in enumerate(uses) if u.startswith("actions/upload-artifact"))
-    assert validate < upload
-    assert names[validate]
-
-
-def test_frames_are_uploaded_as_an_artifact_named_after_the_episode():
-    upload = next(s for s in steps(load(RENDER)) if s.get("uses", "").startswith("actions/upload-artifact"))
-    assert "${{ inputs.episode }}" in upload["with"]["name"]
-    assert upload["with"]["path"] == "out/frames"
-    assert upload["with"]["if-no-files-found"] == "error"
+    prepare = commands(jobs()["prepare"])
+    assert prepare.index("python -m tuto_renderer validate") < prepare.index("python -m tuto_renderer frames")
+    assert prepare.index("python -m tuto_renderer validate") < prepare.index("python -m tuto_renderer plan")
 
 
 def test_readme_documents_the_workflow_input():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "Render episode" in readme and "[number]-[slug]" in readme
-    for name in ("`episode`", "`voice`", "`upload_audio`", "`upload_video`", "VOICE_GENERATOR_TOKEN", "VOICE_CLONER_REPO"):
+    for name in ("`episode`", "`voice`", "`upload_audio`", "`upload_video`", "VOICE_GENERATOR_TOKEN", "VOICE_CLONER_REPO",
+                 "Re-run failed jobs"):
         assert name in readme, name
 
 

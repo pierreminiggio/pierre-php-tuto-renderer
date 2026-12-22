@@ -22,7 +22,11 @@ The workflow validates the name and the episode first (every problem is listed a
 
 ## Voices
 
-Every segment of the narration is voiced by its own run of the `generate.yml` workflow of [`pierreminiggio/voice-generator`](https://github.com/pierreminiggio/voice-generator), dispatched through the GitHub API. All the runs start at once and are polled until they finish (timeout 2 h 30). Each run publishes its audio as a release of the **private** repository of voice-generator. We download the file to `out/audio/step-XX-<id>-l<line>s<part>.mp3` (and `out/audio/manifest.json`), then **delete the release and its tag**.
+The workflow has three jobs:
+
+1. **Frames and animation**: validates the episode, renders the screens (and the typing) and lists the voice segments.
+2. **Voice `<segment>`**: one job per segment of the narration (a matrix, `fail-fast: false`, all started at once). Each job dispatches one run of the `generate.yml` workflow of [`pierreminiggio/voice-generator`](https://github.com/pierreminiggio/voice-generator) through the GitHub API, waits for it (timeout 2 h 30), checks that the audio is in the release of the **private** repository of voice-generator, then **deletes the run**. **If one voice fails, open the workflow run and click "Re-run failed jobs"**: only the failed segments are generated again, then the video job runs.
+3. **Episode video**: downloads the frames, downloads the audio from the private releases to `out/audio/step-XX-<id>-l<line>s<part>.mp3` (and `out/audio/manifest.json`), **deletes the releases and their tags**, then assembles the video.
 
 The narration of a step is sent as the inline `text` input, so it is visible in the (public) inputs of the voice-generator run. Every line of the narration becomes a sentence.
 

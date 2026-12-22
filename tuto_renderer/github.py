@@ -111,6 +111,18 @@ class GitHub:
             raise self._fail("reading a release", response)
         return response.json()
 
+    def list_releases(self, repo: str, max_pages: int = 10) -> list[dict]:
+        releases: list[dict] = []
+        for page in range(1, max_pages + 1):
+            response = self._call("GET", f"/repos/{repo}/releases?per_page=100&page={page}")
+            if response.status != 200:
+                raise self._fail("listing the releases", response)
+            batch = response.json() or []
+            releases += batch
+            if len(batch) < 100:
+                break
+        return releases
+
     def download_asset(self, repo: str, asset_id: int) -> bytes:
         response = self._call("GET", f"/repos/{repo}/releases/assets/{asset_id}", accept="application/octet-stream")
         if response.status in REDIRECTS:

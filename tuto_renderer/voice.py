@@ -6,6 +6,7 @@ release and its tag. The private repository name never goes in a message (the lo
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -150,6 +151,122 @@ def generate_voices(
             break
         sleep(poll_seconds)
 
+    _write_manifest(episode, jobs, result, audio_dir)
+    return result
+
+
+def generate_segment(
+    job: VoiceJob,
+    github: GitHub,
+    private_repo: str,
+    *,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+    voice: str = DEFAULT_VOICE,
+    workflow_repo: str = VOICE_GENERATOR_REPO,
+    workflow_file: str = VOICE_GENERATOR_WORKFLOW,
+    ref: str = DEFAULT_REF,
+    poll_seconds: float = POLL_SECONDS,
+    timeout_seconds: float = TIMEOUT_SECONDS,
+    log: Callable[[str], None] = lambda message: None,
+) -> int:
+    """One voice-generator run for one segment (one job of the workflow, so that it can be re-run alone).
+
+    The audio stays in the private release until collect_audio picks it up. The run itself is deleted
+    as soon as it has finished, success or not. Returns the run id; raises VoiceError.
+    """
+    try:
+        run_id = github.dispatch(workflow_repo, workflow_file, ref, dispatch_inputs(job, voice))
+    except GitHubError as error:
+        raise VoiceError(f"{job.stem}: {error}") from error
+    log(f"{job.stem}: voice run {run_id} started")
+
+    started, errors = clock(), 0
+    while True:
+        try:
+            status, conclusion = github.run_state(workflow_repo, run_id)
+            errors = 0
+        except GitHubError as error:  # a hiccup of the API is not a failed run
+            errors += 1
+            if errors >= MAX_POLL_ERRORS:
+                _cancel(github, workflow_repo, run_id)
+                raise VoiceError(f"{job.stem}: cannot read the run state ({error}); run {run_id} was cancelled, "
+                                 "delete it by hand") from error
+            status, conclusion = "in_progress", None
+        if status == "completed":
+            break
+        if clock() - started >= timeout_seconds:
+            _cancel(github, workflow_repo, run_id)
+            raise VoiceError(f"{job.stem}: timed out waiting for the voice-generator run {run_id} (cancelled, "
+                             "delete it by hand)")
+        sleep(poll_seconds)
+
+    problem = None
+    if conclusion != "success":
+        problem = f"{job.stem}: the voice-generator run ended with '{conclusion}'"
+    else:
+        tag = f"voice-{job.stem}-{run_id}"
+        try:
+            if github.release_by_tag(private_repo, tag) is None:
+                problem = f"{job.stem}: release {tag} not found in the private repository"
+        except GitHubError as error:
+            problem = f"{job.stem}: {error}"
+    try:  # finished, successful or not: its inputs (the narration) are public, so the run goes away
+        github.delete_run(workflow_repo, run_id)
+    except GitHubError:
+        problem = (problem or f"{job.stem}: audio generated") + f"; run {run_id} of voice-generator could not be " \
+            "deleted: delete it by hand"
+    if problem:
+        raise VoiceError(problem)
+    log(f"{job.stem}: audio ready")
+    return run_id
+
+
+def collect_audio(episode: Episode, github: GitHub, private_repo: str, out_dir: Path,
+                  log: Callable[[str], None] = lambda message: None) -> VoiceResult:
+    """Download the audio of every segment from the private repository, then delete the releases.
+
+    If a segment was generated several times (a re-run), the latest release is used and all are deleted.
+    """
+    jobs = plan_jobs(episode)
+    audio_dir = out_dir / "audio"
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    result = VoiceResult()
+    try:
+        releases = github.list_releases(private_repo)
+    except GitHubError as error:
+        raise VoiceError(f"cannot list the releases of the private repository: {error}") from error
+    for job in jobs:
+        pattern = re.compile(rf"voice-{re.escape(job.stem)}-(\d+)")
+        found = sorted(((int(m.group(1)), r) for r in releases
+                        if (m := pattern.fullmatch(r.get("tag_name") or ""))), key=lambda item: item[0])
+        if not found:
+            result.failed[job.stem] = "no audio found in the private repository: re-run the voice job of this segment"
+            continue
+        _, release = found[-1]
+        asset_name = f"{job.stem}.mp3"
+        asset = next((a for a in release.get("assets", []) if a.get("name") == asset_name), None)
+        if asset is None:
+            result.failed[job.stem] = f"audio file {asset_name} not found in the release {release['tag_name']}"
+            continue
+        try:
+            data = github.download_asset(private_repo, asset["id"])
+        except GitHubError as error:
+            result.failed[job.stem] = str(error)
+            continue
+        if not data:
+            result.failed[job.stem] = f"audio file {asset_name} is empty"
+            continue
+        target = audio_dir / job.filename
+        target.write_bytes(data)
+        result.files[job.stem] = target
+        log(f"{job.stem}: audio downloaded")
+        for _, old in found:
+            try:  # the audio of the private release must not stay there once it is downloaded
+                github.delete_release(private_repo, old["id"])
+                github.delete_tag(private_repo, old["tag_name"])
+            except GitHubError:
+                result.undeleted.append(old["tag_name"])
     _write_manifest(episode, jobs, result, audio_dir)
     return result
 

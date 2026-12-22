@@ -10,7 +10,7 @@ on:
         required: true
         type: string
       voice:
-        description: "Generate the voices (one voice-generator run per step, in parallel)"
+        description: "Generate the voices (one job per segment of the narration, run in parallel: a failed one can be re-run alone)"
         required: false
         default: true
         type: boolean
@@ -29,9 +29,12 @@ permissions:
   contents: read
 
 jobs:
-  render:
+  prepare:
+    name: Frames and animation
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    outputs:
+      segments: ${{ steps.plan.outputs.segments }}
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
@@ -48,7 +51,13 @@ jobs:
           EPISODE: ${{ inputs.episode }}
         run: python -m tuto_renderer validate
 
-      - name: Render the frames
+      - name: List the voice segments
+        id: plan
+        env:
+          EPISODE: ${{ inputs.episode }}
+        run: python -m tuto_renderer plan
+
+      - name: Render the frames and the animation
         env:
           EPISODE: ${{ inputs.episode }}
           OUT_DIR: out
@@ -58,20 +67,74 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frames-${{ inputs.episode }}
-          path: out/frames
+          path: |
+            out/frames
+            out/states
+            out/animation.json
           if-no-files-found: error
 
-      - name: Generate the voices
-        if: inputs.voice
+  voice:
+    name: Voice ${{ matrix.segment }}
+    needs: prepare
+    if: inputs.voice
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        segment: ${{ fromJSON(needs.prepare.outputs.segments) }}
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate this voice
+        env:
+          EPISODE: ${{ inputs.episode }}
+          SEGMENT: ${{ matrix.segment }}
+          GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
+          VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
+        run: python -m tuto_renderer voice
+
+  video:
+    name: Episode video
+    needs: [prepare, voice]
+    if: inputs.voice
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download the frames
+        uses: actions/download-artifact@v4
+        with:
+          name: frames-${{ inputs.episode }}
+          path: out
+
+      - name: Collect the voices
         env:
           EPISODE: ${{ inputs.episode }}
           OUT_DIR: out
           GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
           VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
-        run: python -m tuto_renderer voice
+        run: python -m tuto_renderer collect
 
       - name: Upload the audio
-        if: inputs.voice && inputs.upload_audio
+        if: inputs.upload_audio
         uses: actions/upload-artifact@v4
         with:
           name: audio-${{ inputs.episode }}
@@ -79,18 +142,16 @@ jobs:
           if-no-files-found: error
 
       - name: Install ffmpeg
-        if: inputs.voice
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - name: Assemble the video
-        if: inputs.voice
         env:
           EPISODE: ${{ inputs.episode }}
           OUT_DIR: out
         run: python -m tuto_renderer video
 
       - name: Upload the video
-        if: inputs.voice && inputs.upload_video
+        if: inputs.upload_video
         uses: actions/upload-artifact@v4
         with:
           name: video-${{ inputs.episode }}
