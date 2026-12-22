@@ -123,6 +123,16 @@ font-size:24px;font-weight:700}
 """
 
 
+# Once the fonts are loaded, the position of every target is written in the DOM (read with --dump-dom).
+GEOMETRY_SCRIPT = (
+    "<script>document.fonts.ready.then(function(){var out={};"
+    "document.querySelectorAll('[data-target]').forEach(function(el){var r=el.getBoundingClientRect();"
+    "out[el.getAttribute('data-target')]=[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)];});"
+    "var tag=document.createElement('script');tag.type='application/json';tag.id='geometry';"
+    "tag.textContent=JSON.stringify(out);document.head.appendChild(tag);});</script>"
+)
+
+
 def _fonts_css(fonts_url: str) -> str:
     base = fonts_url.rstrip("/")
     return "".join(
@@ -163,10 +173,10 @@ def _left_tutorials(episode: Episode, state: dict) -> str:
     rows = []
     for number in range(first, episode.number + 1):
         current = number == episode.number
-        attrs = f'data-folder="{number}"' + (' data-current="true"' if current else "")
+        attrs = f'data-folder="{number}"' + (' data-current="true" data-target="folder-current"' if current else "")
         rows.append(f'<div class="row{" current" if current else ""}" {attrs}>{FOLDER_ICON}'
                     f'<span class="name">{number}</span></div>')
-    rows.append(f'<div class="row file" data-title-file="true">{TITLE_FILE_ICON}'
+    rows.append(f'<div class="row file" data-title-file="true" data-target="title-file">{TITLE_FILE_ICON}'
                 f'<span class="name">{_e(episode.title_file)}</span></div>')
     return _explorer(path, "".join(rows), episode.number + 1, 1)
 
@@ -174,11 +184,12 @@ def _left_tutorials(episode: Episode, state: dict) -> str:
 def _left_files(state: dict) -> str:
     entries = state.get("entries") or []
     rows = []
-    for entry in entries:
+    for number, entry in enumerate(entries, start=1):
         folder = entry.get("kind") == "folder"
         selected = bool(entry.get("selected"))
         classes = "row" + ("" if folder else " file") + (" selected" if selected else "")
-        attrs = f'data-entry="{_e(entry.get("name"))}"' + (' data-selected="true"' if selected else "")
+        attrs = (f'data-entry="{_e(entry.get("name"))}" data-target="entry-{number}"'
+                 + (' data-selected="true"' if selected else ""))
         badge = f'<span class="badge">{_e(entry["badge"])}</span>' if entry.get("badge") else ""
         icon = FOLDER_ICON if folder else FILE_ICON
         rows.append(f'<div class="{classes}" {attrs}>{icon}<span class="name">{_e(entry.get("name"))}</span>{badge}</div>')
@@ -218,7 +229,7 @@ def _middle_code(episode: Episode, state: dict) -> str:
             classes.append("hl")
         caret = '<span class="caret"></span>' if number == active_line and show_caret else ""
         line_html.append(f'<div class="{" ".join(classes)}" {attrs}><div class="gutter">{number}</div>'
-                         f'<div class="code">{_code_tokens(text)}{caret}</div></div>')
+                         f'<div class="code" data-target="code-{number}">{_code_tokens(text)}{caret}</div></div>')
     if active_line and 1 <= active_line <= len(lines):
         position = f"Ln {active_line}, Col {len(lines[active_line - 1]) + 1}"
     else:
@@ -243,15 +254,17 @@ def _middle_terminal(episode: Episode, state: dict) -> str:
     branch = state.get("branch")
     title = state.get("title") or f"Git Bash · MINGW64:/c/dev/php/{episode.number}"
     parts = []
-    for entry in state.get("entries") or []:
+    for number, entry in enumerate(state.get("entries") or [], start=1):
         parts.append(f"<div>{_prompt(user, cwd, branch)}</div>")
-        parts.append(f'<div><span class="d">$</span> {_e(entry.get("command"))}</div>')
-        for output in entry.get("output") or []:
-            parts.append(f"<div>{_e(output)}</div>")
+        parts.append(f'<div><span class="d">$</span> <span data-target="command-{number}">{_e(entry.get("command"))}</span></div>')
+        for position, output in enumerate(entry.get("output") or []):
+            target = f' data-target="output-{number}"' if position == 0 else ""
+            parts.append(f"<div><span{target}>{_e(output)}</span></div>")
         parts.append('<div class="blank"></div>')
     if state.get("prompt_active", True):
         parts.append(f"<div>{_prompt(user, cwd, branch)}</div>")
-        parts.append('<div><span class="d">$</span> <span class="caret block"></span></div>')
+        typing = _e(state.get("typing") or "")
+        parts.append(f'<div><span class="d">$</span> {typing}<span class="caret block"></span></div>')
     return f'<div class="titlebar">{TERMINAL_ICON}<span>{_e(title)}</span></div><div class="termbody">{"".join(parts)}</div>'
 
 
@@ -263,23 +276,23 @@ def _right_doc(state: dict) -> str:
     heading = str(state.get("heading") or "")
     blocks = []
     if state.get("kicker"):
-        blocks.append(f'<div class="kicker">{_e(state["kicker"])}</div>')
-    blocks.append(f'<h1 class="{"long" if len(heading) > 14 else ""}" data-heading="{_e(heading)}">{_e(heading)}</h1>')
+        blocks.append(f'<div class="kicker" data-target="kicker">{_e(state["kicker"])}</div>')
+    blocks.append(f'<h1 class="{"long" if len(heading) > 14 else ""}" data-heading="{_e(heading)}" data-target="heading">{_e(heading)}</h1>')
     if state.get("description"):
-        blocks.append(f'<p>{_e(state["description"])}</p>')
+        blocks.append(f'<p data-target="description">{_e(state["description"])}</p>')
     if state.get("code"):
-        blocks.append(f'<pre class="sig">{_e(state["code"])}</pre>')
+        blocks.append(f'<pre class="sig" data-target="code">{_e(state["code"])}</pre>')
     table = state.get("table")
     if table:
         label = f'<div class="label">{_e(table.get("label"))}</div>' if table.get("label") else ""
         rows = "".join(f"<tr><td>{_e(left)}</td><td>{_e(right)}</td></tr>" for left, right in table.get("rows") or [])
-        blocks.append(f'<div class="section">{label}<table class="ops">{rows}</table></div>')
-    for section in state.get("sections") or []:
-        blocks.append(f'<div class="section"><div class="label">{_e(section.get("label"))}</div>'
+        blocks.append(f'<div class="section">{label}<table class="ops" data-target="table">{rows}</table></div>')
+    for number, section in enumerate(state.get("sections") or [], start=1):
+        blocks.append(f'<div class="section" data-target="section-{number}"><div class="label">{_e(section.get("label"))}</div>'
                       f'<p>{_e(section.get("text"))}</p></div>')
     example = state.get("example")
     if example:
-        blocks.append(f'<div class="example"><div class="cap">{_e(example.get("label"))}</div>'
+        blocks.append(f'<div class="example" data-target="example"><div class="cap">{_e(example.get("label"))}</div>'
                       f'<div class="src">{_e(example.get("code"))}</div>'
                       f'<div class="res">{_e(example.get("result"))}</div></div>')
     url = state.get("url") or "php.net/manual/fr/"
@@ -289,15 +302,15 @@ def _right_doc(state: dict) -> str:
 def _right_web(state: dict) -> str:
     blocks = []
     if state.get("heading"):
-        blocks.append(f'<h1>{_e(state["heading"])}</h1>')
+        blocks.append(f'<h1 data-target="heading">{_e(state["heading"])}</h1>')
     if state.get("text"):
-        blocks.append(f'<p>{_e(state["text"])}</p>')
+        blocks.append(f'<p data-target="text">{_e(state["text"])}</p>')
     if state.get("field_label") or state.get("button"):
         field = ""
         if state.get("field_label"):
             field = (f'<label for="field">{_e(state["field_label"])}</label>'
-                     f'<input id="field" type="text" value="{_e(state.get("field_value"))}">')
-        button = f'<button type="button">{_e(state["button"])}</button>' if state.get("button") else ""
+                     f'<input id="field" type="text" data-target="field" value="{_e(state.get("field_value"))}">')
+        button = f'<button type="button" data-target="button">{_e(state["button"])}</button>' if state.get("button") else ""
         blocks.append(f"<form>{field}{button}</form>")
     return f'{_url_bar(state.get("url") or "localhost:8000")}<div class="page">{"".join(blocks)}</div>'
 
@@ -320,5 +333,5 @@ def render_scene(episode: Episode, step: ResolvedStep, fonts_url: str) -> str:
     return (
         '<!doctype html>\n<html lang="fr"><head><meta charset="utf-8">'
         f"<title>{_e(episode.title)}</title><style>\n{_fonts_css(fonts_url)}{CSS}</style></head>"
-        f'<body><div class="stage">{_band("left", left)}{middle}{right}</div></body></html>\n'
+        f'<body><div class="stage">{_band("left", left)}{middle}{right}</div>{GEOMETRY_SCRIPT}</body></html>\n'
     )

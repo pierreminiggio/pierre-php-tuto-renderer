@@ -148,3 +148,36 @@ class TestResolveSteps:
 
 def test_episode_dir(tmp_path):
     assert episode_dir(tmp_path, "8-conditions") == tmp_path / "episodes" / "8-conditions"
+
+
+class TestPointerAndTyping:
+    def load(self, tmp_path, **step_overrides):
+        data = minimal()
+        data["steps"][1].update(step_overrides)
+        write_episode(tmp_path, "8-conditions", data)
+        return load_episode(tmp_path, "8-conditions")
+
+    def test_a_pointer_is_a_list_whatever_the_way_it_is_written(self, tmp_path):
+        episode = self.load(tmp_path, pointer={"band": "middle", "line": 1})
+        assert episode.steps[1].pointer == ({"band": "middle", "line": 1},)
+        episode = self.load(tmp_path / "b", pointer=[{"band": "right", "target": "heading", "at": 1}])
+        assert episode.steps[1].pointer[0]["target"] == "heading"
+
+    def test_pointer_and_type_line_reach_the_resolved_steps(self, tmp_path):
+        episode = self.load(tmp_path, pointer={"band": "middle", "line": 1}, type_line=1)
+        resolved = resolve_steps(episode)
+        assert resolved[1].pointer == episode.steps[1].pointer and resolved[1].type_line == 1
+        assert resolved[0].pointer is None and resolved[0].type_line is None
+
+    @pytest.mark.parametrize("pointer", [
+        {"band": "top", "line": 1}, {"band": "middle"}, {"band": "middle", "line": 0},
+        {"band": "middle", "line": 1, "at": 2}, {"band": "right", "target": ""}, "middle", [1],
+    ])
+    def test_bad_pointers_are_rejected(self, tmp_path, pointer):
+        with pytest.raises(EpisodeError, match="pointer"):
+            self.load(tmp_path, pointer=pointer)
+
+    @pytest.mark.parametrize("value", [0, 2, "1", True])
+    def test_type_line_must_be_a_line_of_the_narration(self, tmp_path, value):
+        with pytest.raises(EpisodeError, match="type_line"):
+            self.load(tmp_path, type_line=value)

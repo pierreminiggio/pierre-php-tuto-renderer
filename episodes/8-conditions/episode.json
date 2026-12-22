@@ -2,7 +2,7 @@
   "number": 8,
   "slug": "conditions",
   "title": "Les conditions en PHP (if, else, elseif)",
-  "title_file": "Les conditions.txt",
+  "title_file": "^ Les conditions.txt",
   "steps": [
     {
       "id": "intro",
@@ -37,7 +37,14 @@
           "code": "$age >= 18",
           "result": "true ou false"
         }
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 1
+        }
+      ]
     },
     {
       "id": "variable",
@@ -57,7 +64,14 @@
           "$age = 20;"
         ],
         "active_line": 3
-      }
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 3
+        }
+      ]
     },
     {
       "id": "if-condition",
@@ -79,7 +93,14 @@
           "if ($age >= 18)"
         ],
         "active_line": 5
-      }
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 5
+        }
+      ]
     },
     {
       "id": "if-block",
@@ -102,7 +123,14 @@
           "}"
         ],
         "active_line": 6
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 6
+        }
+      ]
     },
     {
       "id": "run-major",
@@ -119,7 +147,14 @@
             ]
           }
         ]
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "target": "output-1"
+        }
+      ]
     },
     {
       "id": "age-15",
@@ -142,7 +177,14 @@
           "}"
         ],
         "active_line": 3
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ]
     },
     {
       "id": "run-nothing",
@@ -163,7 +205,14 @@
             "output": []
           }
         ]
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "target": "command-2"
+        }
+      ]
     },
     {
       "id": "else",
@@ -197,7 +246,20 @@
         "heading": "else",
         "description": "Exécute un bloc de code quand la condition du if est fausse.",
         "code": "if (condition) {\n    // vrai\n} else {\n    // faux\n}"
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 7
+        },
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 8
+        }
+      ],
+      "type_line": 1
     },
     {
       "id": "run-minor",
@@ -224,7 +286,14 @@
             ]
           }
         ]
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "target": "output-3"
+        }
+      ]
     },
     {
       "id": "elseif",
@@ -257,7 +326,14 @@
         "heading": "elseif",
         "description": "Ajoute une condition à tester si les précédentes sont fausses.",
         "code": "if (condition1) {\n    // ...\n} elseif (condition2) {\n    // ...\n} else {\n    // ...\n}"
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "heading"
+        }
+      ]
     },
     {
       "id": "elseif-invalid",
@@ -284,7 +360,14 @@
           "}"
         ],
         "active_line": 6
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 5
+        }
+      ]
     },
     {
       "id": "order",
@@ -316,7 +399,19 @@
           11
         ],
         "cursor": false
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 5
+        },
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 9
+        }
+      ]
     },
     {
       "id": "operators",
@@ -358,7 +453,14 @@
             ]
           ]
         }
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "table"
+        }
+      ]
     },
     {
       "id": "single-equal",
@@ -382,7 +484,14 @@
           4
         ],
         "cursor": false
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ]
     },
     {
       "id": "triple-equal",
@@ -410,7 +519,14 @@
         "heading": "===",
         "description": "Vrai si les deux valeurs sont identiques et du même type.",
         "code": "\"5\" == 5   // true\n\"5\" === 5  // false"
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "heading"
+        }
+      ]
     },
     {
       "id": "triple-equal-run",
@@ -428,7 +544,14 @@
             ]
           }
         ]
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "target": "output-1"
+        }
+      ]
     },
     {
       "id": "prefer-triple",
@@ -452,7 +575,14 @@
           4
         ],
         "cursor": false
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 4
+        }
+      ]
     },
     {
       "id": "boolean",
@@ -483,7 +613,14 @@
           "code": "18 >= 18",
           "result": "true"
         }
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ]
     },
     {
       "id": "boolean-run",
@@ -500,12 +637,20 @@
             ]
           }
         ]
-      }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "target": "output-1"
+        }
+      ]
     },
     {
       "id": "outro",
       "narration": [
-        "Dans cet exemple j'ai écrit l'âge directement dans le code, mais on peut aussi le demander à l'utilisateur dans la console, j'ai fait un tutoriel là-dessus."
+        "Dans cet exemple j'ai écrit l'âge directement dans le code, mais on peut aussi le demander à l'utilisateur dans la console.",
+        "J'ai posté un tutoriel à ce sujet, le lien est disponible dans la description."
       ],
       "middle": {
         "type": "code",
@@ -524,7 +669,8 @@
           "    echo \"Tu es mineur\";",
           "}"
         ],
-        "cursor": false
+        "cursor": false,
+        "typed": false
       }
     }
   ]

@@ -12,7 +12,8 @@ from typing import Callable, Mapping
 
 from .episode import Episode, EpisodeError, load_episode
 from .github import GitHub
-from .render import RenderError, Runner, render_frames
+from .render import Dumper, RenderError, Runner, render_animation, render_frames
+from .pointer import PointerError
 from .video import Probe, VideoError, build_video
 from .voice import DEFAULT_REF, DEFAULT_VOICE, VoiceError, generate_voices
 
@@ -52,14 +53,16 @@ def validate(env: Mapping[str, str], root: Path, out: Out) -> int:
     return 0
 
 
-def frames(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, chrome: str | None) -> int:
+def frames(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, chrome: str | None,
+           dumper: Dumper | None = None) -> int:
     if _check(env, root, out) is None:
         return 1
     name = env["EPISODE"].strip()
     out_dir = Path(env.get("OUT_DIR") or "out")
     try:
         rendered = render_frames(root, name, out_dir, runner=runner, chrome=chrome)
-    except (EpisodeError, RenderError) as error:
+        render_animation(root, name, out_dir, runner=runner, chrome=chrome, dumper=dumper)
+    except (EpisodeError, RenderError, PointerError) as error:
         return _error(getattr(error, "problems", None) or [str(error)], out)
     count = len(rendered)
     noun = "frame" if count == 1 else "frames"
@@ -125,8 +128,7 @@ def video(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, f
         return 1
     out_dir = Path(env.get("OUT_DIR") or "out")
     try:
-        result = build_video(episode, out_dir / "frames", out_dir / "audio", out_dir / "video",
-                             runner=runner, probe=probe, ffmpeg=ffmpeg)
+        result = build_video(episode, out_dir, runner=runner, probe=probe, ffmpeg=ffmpeg)
     except VideoError as error:
         return _error(error.problems, out)
     minutes, seconds = divmod(round(result.total_seconds), 60)
@@ -139,7 +141,7 @@ def video(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, f
 def main(argv: list[str], env: Mapping[str, str], root: Path | None = None, runner: Runner | None = None,
          chrome: str | None = None, out: Out = print, github: GitHub | None = None,
          sleep: Callable[[float], None] | None = None, clock: Callable[[], float] | None = None,
-         ffmpeg: str | None = None, probe: Probe | None = None) -> int:
+         ffmpeg: str | None = None, probe: Probe | None = None, dumper: Dumper | None = None) -> int:
     root = root or Path.cwd()
     if len(argv) != 1 or argv[0] not in ("validate", "frames", "voice", "video"):
         out("usage: python -m tuto_renderer validate|frames|voice|video")
@@ -150,7 +152,7 @@ def main(argv: list[str], env: Mapping[str, str], root: Path | None = None, runn
         return voice(env, root, out, github, sleep, clock)
     if argv[0] == "video":
         return video(env, root, out, runner, ffmpeg, probe)
-    return frames(env, root, out, runner, chrome)
+    return frames(env, root, out, runner, chrome, dumper)
 
 
 if __name__ == "__main__":

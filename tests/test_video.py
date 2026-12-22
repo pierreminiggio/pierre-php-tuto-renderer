@@ -7,67 +7,161 @@ import pytest
 
 from tuto_renderer.episode import Episode, Step
 from tuto_renderer.video import (
-    LEAD_SECONDS, TAIL_SECONDS, VideoError, build_video, clip_argv, concat_list, ffprobe_seconds, plan_clips,
+    AFTER_TYPING_SECONDS, LEAD_SECONDS, LINE_GAP_SECONDS, MOVE_SECONDS, PART_GAP_SECONDS, START_POSITION,
+    TAIL_SECONDS, VideoError, build_video, clip_argv, concat_list, ffprobe_seconds, frames_list,
+    plan_clips, pointer_expression,
+)
+
+STEPS = (
+    Step("intro", ["Une phrase."], None, None, None),
+    Step("type", ["Je mets \"if\" ici.", "Et je tape."], None, None, None),
+    Step("end", ["Fin."], None, None, None),
 )
 
 
 def episode() -> Episode:
-    steps = tuple(Step(step_id, ["x"], None, None, None) for step_id in ("intro", "run", "end"))
-    return Episode(number=8, slug="conditions", title="t", title_file="t.txt", steps=steps)
+    return Episode(number=8, slug="conditions", title="t", title_file="t.txt", steps=STEPS)
 
 
-def make_inputs(tmp_path: Path, skip: tuple[str, ...] = ()) -> tuple[Path, Path]:
-    frames, audio = tmp_path / "frames", tmp_path / "audio"
-    frames.mkdir()
-    audio.mkdir()
-    for index, step_id in enumerate(("intro", "run", "end"), start=1):
-        name = f"step-{index:02d}-{step_id}"
-        if f"{name}.png" not in skip:
-            (frames / f"{name}.png").write_bytes(b"png")
+ANIMATION = {
+    "episode": "8-conditions",
+    "steps": [
+        {"id": "intro", "index": 1, "type_line": 1, "pointer": [],
+         "beats": [{"delay": 0.0, "frame": "frames/step-01-intro.png", "sound": None}]},
+        {"id": "type", "index": 2, "type_line": 2,
+         "pointer": [{"at": 1, "x": 600, "y": 300}, {"at": 2, "x": 1500, "y": 700}],
+         "beats": [{"delay": 0.0, "frame": "states/step-02-type/000.png", "sound": None},
+                   {"delay": 0.5, "frame": "states/step-02-type/001.png", "sound": "enter"},
+                   {"delay": 0.1, "frame": "frames/step-02-type.png", "sound": "key"}]},
+        {"id": "end", "index": 3, "type_line": 1, "pointer": [],
+         "beats": [{"delay": 0.0, "frame": "frames/step-03-end.png", "sound": None}]},
+    ],
+}
+AUDIO = ["step-01-intro-l1s1", "step-02-type-l1s1", "step-02-type-l1s2", "step-02-type-l1s3",
+         "step-02-type-l2s1", "step-03-end-l1s1"]
+
+
+def make_inputs(tmp_path: Path, skip: tuple[str, ...] = (), animation=ANIMATION) -> Path:
+    out = tmp_path / "out"
+    (out / "audio").mkdir(parents=True)
+    (out / "frames").mkdir()
+    (out / "states" / "step-02-type").mkdir(parents=True)
+    (out / "animation.json").write_text(json.dumps(animation), encoding="utf-8")
+    for step in animation["steps"]:
+        for beat in step["beats"]:
+            if beat["frame"] not in skip:
+                (out / beat["frame"]).write_bytes(b"png")
+    for name in AUDIO:
         if f"{name}.mp3" not in skip:
-            (audio / f"{name}.mp3").write_bytes(b"mp3")
-    return frames, audio
+            (out / "audio" / f"{name}.mp3").write_bytes(b"mp3")
+    return out
+
+
+def plan(out, seconds=2.0):
+    return plan_clips(episode(), out, probe=lambda path: seconds)
 
 
 class TestPlan:
-    def test_duration_is_audio_plus_lead_and_tail(self, tmp_path):
-        frames, audio = make_inputs(tmp_path)
-        clips = plan_clips(episode(), frames, audio, probe=lambda path: 2.0)
-        assert [c.step_id for c in clips] == ["intro", "run", "end"]
-        assert clips[0].duration == pytest.approx(2.0 + LEAD_SECONDS + TAIL_SECONDS)
-        assert clips[0].audio_seconds == 2.0
+    def test_the_lines_follow_each_other_after_the_lead(self, tmp_path):
+        clip = plan(make_inputs(tmp_path))[1]
+        first = 2.0 * 3 + 2 * PART_GAP_SECONDS
+        assert clip.line_starts == pytest.approx([LEAD_SECONDS, LEAD_SECONDS + first + LINE_GAP_SECONDS])
+        assert [s.start for s in clip.segments] == pytest.approx(
+            [LEAD_SECONDS, LEAD_SECONDS + 2 + PART_GAP_SECONDS, LEAD_SECONDS + 2 * (2 + PART_GAP_SECONDS),
+             clip.line_starts[1]])
+        assert clip.segments[0].path.name == "step-02-type-l1s1.mp3"
 
-    def test_clips_follow_each_other(self, tmp_path):
-        frames, audio = make_inputs(tmp_path)
-        clips = plan_clips(episode(), frames, audio, probe=lambda path: 2.0)
-        length = 2.0 + LEAD_SECONDS + TAIL_SECONDS
-        assert [c.start for c in clips] == pytest.approx([0, length, 2 * length])
+    def test_a_plain_step_lasts_the_narration_plus_lead_and_tail(self, tmp_path):
+        clips = plan(make_inputs(tmp_path))
+        assert [c.step_id for c in clips] == ["intro", "type", "end"]
+        assert clips[0].duration == pytest.approx(LEAD_SECONDS + 2.0 + TAIL_SECONDS)
+        assert clips[2].start == pytest.approx(clips[0].duration + clips[1].duration)
 
-    def test_each_step_uses_its_own_frame_and_audio(self, tmp_path):
-        frames, audio = make_inputs(tmp_path)
-        clip = plan_clips(episode(), frames, audio, probe=lambda path: 1.0)[1]
-        assert clip.frame == frames / "step-02-run.png"
-        assert clip.audio == audio / "step-02-run.mp3"
+    def test_typing_starts_with_its_line_and_gives_frames_and_keys(self, tmp_path):
+        clip = plan(make_inputs(tmp_path))[1]
+        start = clip.line_starts[1]
+        assert [t for t, _ in clip.frames] == pytest.approx([0.0, start + 0.5, start + 0.6])
+        assert clip.frames[0][1].name == "000.png" and clip.frames[-1][1].name == "step-02-type.png"
+        assert clip.keys == [(pytest.approx(start + 0.5), "enter"), (pytest.approx(start + 0.6), "key")]
+
+    def test_a_step_waits_for_the_end_of_its_typing(self, tmp_path):
+        animation = json.loads(json.dumps(ANIMATION))
+        animation["steps"][1]["beats"][1]["delay"] = 9.0
+        clip = plan(make_inputs(tmp_path, animation=animation), seconds=0.5)[1]
+        assert clip.duration == pytest.approx(clip.line_starts[1] + 9.1 + AFTER_TYPING_SECONDS)
+
+    def test_the_pointer_moves_when_its_line_starts_and_arrives_later(self, tmp_path):
+        clips = plan(make_inputs(tmp_path))
+        clip = clips[1]
+        assert clip.origin == START_POSITION and clips[0].moves == []
+        first, second = clip.moves
+        assert (first.t0, first.x, first.y) == (pytest.approx(max(0.0, LEAD_SECONDS - 0.15)), 600, 300)
+        assert first.t1 - first.t0 == pytest.approx(MOVE_SECONDS)
+        assert second.t0 == pytest.approx(clip.line_starts[1] - 0.15) and (second.x, second.y) == (1500, 700)
+        assert clips[2].origin == (1500, 700)  # the mouse stays where it was
 
     def test_every_missing_file_is_listed_at_once(self, tmp_path):
-        frames, audio = make_inputs(tmp_path, skip=("step-02-run.mp3", "step-03-end.png"))
+        out = make_inputs(tmp_path, skip=("step-02-type-l1s2.mp3", "states/step-02-type/001.png"))
         with pytest.raises(VideoError) as error:
-            plan_clips(episode(), frames, audio, probe=lambda path: 1.0)
-        assert "step 2 (run)" in str(error.value) and "step-02-run.mp3" in str(error.value)
-        assert "step 3 (end)" in str(error.value) and "step-03-end.png" in str(error.value)
+            plan(out)
+        assert "step 2 (type)" in str(error.value)
+        assert "step-02-type-l1s2.mp3" in str(error.value) and "001.png" in str(error.value)
+
+    def test_the_animation_must_match_the_episode(self, tmp_path):
+        out = make_inputs(tmp_path)
+        data = json.loads((out / "animation.json").read_text(encoding="utf-8"))
+        data["episode"] = "9-other"
+        (out / "animation.json").write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(VideoError, match="animation.json"):
+            plan(out)
+
+    def test_no_animation_file_is_an_error(self, tmp_path):
+        with pytest.raises(VideoError, match="animation.json"):
+            plan(tmp_path)
+
+
+def test_the_frames_list_gives_each_screen_its_time_and_repeats_the_last_one(tmp_path):
+    clip = plan(make_inputs(tmp_path))[1]
+    lines = frames_list(clip).splitlines()
+    assert lines[0].startswith("file '") and lines[1].startswith("duration ")
+    assert lines[-1].startswith("file '") and lines[-1].endswith("step-02-type.png'")
+    durations = [float(line.split()[1]) for line in lines if line.startswith("duration ")]
+    assert sum(durations) == pytest.approx(clip.duration, abs=0.01)
+
+
+class TestPointerExpression:
+    def test_without_moves_the_pointer_stays_where_it_is(self):
+        assert pointer_expression(960, [], "x") == "960"
+
+    def test_between_two_moves_the_pointer_waits(self, tmp_path):
+        moves = plan(make_inputs(tmp_path))[1].moves
+        expression = pointer_expression(960, moves, "x")
+        assert expression.startswith("if(lt(t,") and expression.endswith("1500))))")
+        assert "600" in expression and "(3-2*" in expression  # eased
+        assert " " not in expression
 
 
 def test_clip_command(tmp_path):
-    frames, audio = make_inputs(tmp_path)
-    clip = plan_clips(episode(), frames, audio, probe=lambda path: 2.0)[0]
-    argv = clip_argv("ffmpeg", clip, tmp_path / "clip.mp4")
+    out = make_inputs(tmp_path)
+    clip = plan(out)[1]
+    argv = clip_argv("ffmpeg", clip, out / "clip.mp4", out / "cursor.png", out / "typing.wav", out / "frames.txt")
     assert isinstance(argv, list) and argv[0] == "ffmpeg"
-    assert argv[argv.index("-loop") + 1] == "1"
-    assert str(clip.frame) in argv and str(clip.audio) in argv
+    assert argv[argv.index("-f") + 1] == "concat" and str(out / "frames.txt") in argv
+    assert str(out / "cursor.png") in argv and str(out / "typing.wav") in argv
+    for segment in clip.segments:
+        assert str(segment.path) in argv
+    graph = argv[argv.index("-filter_complex") + 1]
+    assert "overlay=" in graph and graph.count("adelay=") == len(clip.segments)
+    assert f"amix=inputs={len(clip.segments) + 1}:normalize=0" in graph
     assert argv[argv.index("-t") + 1] == f"{clip.duration:.3f}"
-    assert argv[argv.index("-pix_fmt") + 1] == "yuv420p"
-    assert f"adelay={int(LEAD_SECONDS * 1000)}:all=1,apad" in argv
-    assert argv[-1] == str(tmp_path / "clip.mp4")
+    assert argv[-1] == str(out / "clip.mp4")
+
+
+def test_a_clip_without_typing_has_no_typing_input(tmp_path):
+    out = make_inputs(tmp_path)
+    clip = plan(out)[0]
+    argv = clip_argv("ffmpeg", clip, out / "clip.mp4", out / "cursor.png", None, out / "frames.txt")
+    assert "amix=inputs=1" in argv[argv.index("-filter_complex") + 1]
 
 
 def test_concat_list_quotes_paths():
@@ -85,39 +179,38 @@ class TestBuild:
             return 0
         return run
 
-    def test_one_clip_per_step_then_a_concat(self, tmp_path):
-        frames, audio = make_inputs(tmp_path)
+    def build(self, tmp_path, runner, **kwargs):
+        out = make_inputs(tmp_path)
+        return out, build_video(episode(), out, runner=runner, probe=lambda path: 2.0, ffmpeg="ffmpeg", **kwargs)
+
+    def test_cursor_typing_sound_clips_then_a_concat(self, tmp_path):
         calls = []
-        result = build_video(episode(), frames, audio, tmp_path / "video", runner=self.runner(calls),
-                             probe=lambda path: 2.0, ffmpeg="ffmpeg")
+        out, result = self.build(tmp_path, self.runner(calls))
         assert len(calls) == 4
-        assert "concat" in calls[-1] and calls[-1][-1] == str(tmp_path / "video" / "episode.mp4")
-        assert result.video == tmp_path / "video" / "episode.mp4" and result.video.is_file()
-        assert (tmp_path / "video" / "clips" / "step-01-intro.mp4").is_file()
+        assert "concat" in calls[-1] and calls[-1][-1] == str(out / "video" / "episode.mp4")
+        assert result.video.is_file() and (out / "video" / "clips" / "step-01-intro.mp4").is_file()
+        assert (out / "video" / "cursor.png").read_bytes()[:4] == b"\x89PNG"
+        assert (out / "video" / "clips" / "step-02-type.typing.wav").is_file()
+        assert not (out / "video" / "clips" / "step-01-intro.typing.wav").exists()
 
     def test_timeline(self, tmp_path):
-        frames, audio = make_inputs(tmp_path)
-        result = build_video(episode(), frames, audio, tmp_path / "video", runner=self.runner([]),
-                             probe=lambda path: 2.0, ffmpeg="ffmpeg")
-        length = 2.0 + LEAD_SECONDS + TAIL_SECONDS
-        assert result.total_seconds == pytest.approx(3 * length)
-        timeline = json.loads((tmp_path / "video" / "timeline.json").read_text(encoding="utf-8"))
+        out, result = self.build(tmp_path, self.runner([]))
+        timeline = json.loads((out / "video" / "timeline.json").read_text(encoding="utf-8"))
         assert timeline["episode"] == "8-conditions"
-        assert timeline["total_seconds"] == pytest.approx(3 * length, abs=0.01)
-        assert [s["id"] for s in timeline["steps"]] == ["intro", "run", "end"]
-        assert timeline["steps"][1]["start"] == pytest.approx(length, abs=0.01)
+        assert timeline["total_seconds"] == pytest.approx(result.total_seconds, abs=0.01)
+        assert [s["id"] for s in timeline["steps"]] == ["intro", "type", "end"]
+        step = timeline["steps"][1]
+        assert step["start"] == pytest.approx(result.clips[1].start, abs=0.01)
+        assert [line["start"] for line in step["lines"]] == pytest.approx(
+            [step["start"] + t for t in result.clips[1].line_starts], abs=0.01)
 
     def test_a_failing_clip_is_reported(self, tmp_path):
-        frames, audio = make_inputs(tmp_path)
-        with pytest.raises(VideoError, match=r"step 2 \(run\)"):
-            build_video(episode(), frames, audio, tmp_path / "video", runner=self.runner([], fail_on="step-02-run"),
-                        probe=lambda path: 2.0, ffmpeg="ffmpeg")
+        with pytest.raises(VideoError, match=r"step 2 \(type\)"):
+            self.build(tmp_path, self.runner([], fail_on="step-02-type.mp4"))
 
     def test_a_failing_concat_is_reported(self, tmp_path):
-        frames, audio = make_inputs(tmp_path)
         with pytest.raises(VideoError, match="concat"):
-            build_video(episode(), frames, audio, tmp_path / "video", runner=self.runner([], fail_on="clips.txt"),
-                        probe=lambda path: 2.0, ffmpeg="ffmpeg")
+            self.build(tmp_path, self.runner([], fail_on="clips.txt"))
 
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,
@@ -131,19 +224,23 @@ def _ffmpeg(*args):
 
 
 @needs_ffmpeg
-def test_real_ffmpeg_builds_a_full_hd_video_of_the_right_length(tmp_path):
-    frames, audio = tmp_path / "frames", tmp_path / "audio"
-    frames.mkdir()
-    audio.mkdir()
-    for index, step_id in enumerate(("intro", "run", "end"), start=1):
-        name = f"step-{index:02d}-{step_id}"
-        _ffmpeg("-f", "lavfi", "-i", "color=c=0x202030:s=1920x1080", "-frames:v", "1", str(frames / f"{name}.png"))
-        _ffmpeg("-f", "lavfi", "-i", "sine=frequency=440:duration=1.5", "-c:a", "libmp3lame", str(audio / f"{name}.mp3"))
+def test_real_ffmpeg_builds_a_full_hd_video_with_typing_and_a_pointer(tmp_path):
+    out = tmp_path / "out"
+    (out / "audio").mkdir(parents=True)
+    (out / "frames").mkdir()
+    (out / "states" / "step-02-type").mkdir(parents=True)
+    colors = ["0x202030", "0x302020", "0x203020"]
+    for step in ANIMATION["steps"]:
+        for number, beat in enumerate(step["beats"]):
+            _ffmpeg("-f", "lavfi", "-i", f"color=c={colors[(step['index'] + number) % 3]}:s=1920x1080",
+                    "-frames:v", "1", str(out / beat["frame"]))
+    for name in AUDIO:
+        _ffmpeg("-f", "lavfi", "-i", "sine=frequency=440:duration=0.8", "-c:a", "libmp3lame", str(out / "audio" / f"{name}.mp3"))
+    (out / "animation.json").write_text(json.dumps(ANIMATION), encoding="utf-8")
 
-    assert ffprobe_seconds(audio / "step-01-intro.mp3") == pytest.approx(1.5, abs=0.15)
-    result = build_video(episode(), frames, audio, tmp_path / "video")
-    expected = 3 * (ffprobe_seconds(audio / "step-01-intro.mp3") + LEAD_SECONDS + TAIL_SECONDS)
-    assert ffprobe_seconds(result.video) == pytest.approx(expected, abs=0.4)
+    assert ffprobe_seconds(out / "audio" / "step-01-intro-l1s1.mp3") == pytest.approx(0.8, abs=0.15)
+    result = build_video(episode(), out)
+    assert ffprobe_seconds(result.video) == pytest.approx(result.total_seconds, abs=0.5)
     probe = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width,height",
          "-of", "csv=p=0", str(result.video)], capture_output=True, text=True, check=True)

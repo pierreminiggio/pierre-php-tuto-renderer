@@ -8,11 +8,12 @@ from tuto_renderer.github import GitHubError
 from tuto_renderer.voice import VoiceError, dispatch_inputs, generate_voices, plan_jobs
 
 PRIVATE = "owner/private-repo"
+I, R, E = "8-01-intro-l1s1", "8-02-run-l1s1", "8-03-end-l1s1"
 
 
 def episode() -> Episode:
     steps = (
-        Step("intro", ["J'ouvre un éditeur de code", "Et je crée un fichier."], None, None, None),
+        Step("intro", ["J'ouvre un éditeur de code."], None, None, None),
         Step("run", ["Si j'exécute, on voit le message."], None, None, None),
         Step("end", ["Voilà."], None, None, None),
     )
@@ -95,16 +96,32 @@ class TestPlan:
     def test_one_job_per_step(self):
         jobs = plan_jobs(episode())
         assert [(j.step_index, j.step_id, j.stem) for j in jobs] == [
-            (1, "intro", "8-01-intro"), (2, "run", "8-02-run"), (3, "end", "8-03-end"),
+            (1, "intro", "8-01-intro-l1s1"), (2, "run", "8-02-run-l1s1"), (3, "end", "8-03-end-l1s1"),
         ]
-        assert jobs[0].text == "J'ouvre un éditeur de code. Et je crée un fichier."
+        assert jobs[0].text == "J'ouvre un éditeur de code."
 
     def test_dispatch_inputs_of_voice_generator(self):
         job = plan_jobs(episode())[0]
         assert dispatch_inputs(job, voice="pierre") == {
             "voice": "pierre", "text": job.text, "language": "fr", "format": "mp3",
-            "delivery": "private-release", "output_name": "8-01-intro",
+            "delivery": "private-release", "output_name": "8-01-intro-l1s1",
         }
+
+    def test_a_line_is_cut_into_one_job_per_segment_and_language(self):
+        steps = (Step("cond", ["Je mets \"if\" puis \"$age >= 18\"", "Et voilà."], None, None, None),)
+        jobs = plan_jobs(Episode(number=8, slug="conditions", title="t", title_file="t.txt", steps=steps))
+        assert [(j.line, j.part, j.lang, j.text) for j in jobs] == [
+            (1, 1, "fr", "Je mets"), (1, 2, "en", "if"), (1, 3, "fr", "puis dollar age supérieur ou égal 18."),
+            (2, 1, "fr", "Et voilà."),
+        ]
+        assert [j.stem for j in jobs][:2] == ["8-01-cond-l1s1", "8-01-cond-l1s2"]
+        assert jobs[1].filename == "step-01-cond-l1s2.mp3"
+
+    def test_english_segments_are_dispatched_in_english_with_no_accent_transfer(self):
+        steps = (Step("cond", ["Je mets \"if\" ici"], None, None, None),)
+        jobs = plan_jobs(Episode(number=8, slug="conditions", title="t", title_file="t.txt", steps=steps))
+        assert dispatch_inputs(jobs[1])["language"] == "en" and dispatch_inputs(jobs[1])["cfg_weight"] == "0"
+        assert dispatch_inputs(jobs[0])["language"] == "fr" and "cfg_weight" not in dispatch_inputs(jobs[0])
 
 
 class TestGenerate:
@@ -118,19 +135,19 @@ class TestGenerate:
     def test_dispatch_targets_the_voice_generator_workflow(self, tmp_path):
         github = FakeGitHub()
         run(github, tmp_path)
-        assert github.calls[0] == ("dispatch", "8-01-intro", "pierreminiggio/voice-generator", "generate.yml", "main")
+        assert github.calls[0] == ("dispatch", "8-01-intro-l1s1", "pierreminiggio/voice-generator", "generate.yml", "main")
 
     def test_audio_files_are_downloaded_by_step(self, tmp_path):
         result = run(FakeGitHub(), tmp_path)
         audio = tmp_path / "out" / "audio"
-        assert sorted(p.name for p in audio.glob("*.mp3")) == ["step-01-intro.mp3", "step-02-run.mp3", "step-03-end.mp3"]
-        assert (audio / "step-01-intro.mp3").read_bytes() == b"AUDIO"
-        assert result.ok and set(result.files) == {"intro", "run", "end"}
+        assert sorted(p.name for p in audio.glob("*.mp3")) == ["step-01-intro-l1s1.mp3", "step-02-run-l1s1.mp3", "step-03-end-l1s1.mp3"]
+        assert (audio / "step-01-intro-l1s1.mp3").read_bytes() == b"AUDIO"
+        assert result.ok and set(result.files) == {I, R, E}
 
     def test_the_release_is_found_by_the_tag_of_voice_generator(self, tmp_path):
         github = FakeGitHub()
         run(github, tmp_path)
-        assert ("release", PRIVATE, "voice-8-01-intro-1000") in github.calls
+        assert ("release", PRIVATE, "voice-8-01-intro-l1s1-1000") in github.calls
         assert ("download", PRIVATE, 50) in github.calls
 
     def test_release_and_tag_are_deleted_after_the_download(self, tmp_path):
@@ -138,60 +155,61 @@ class TestGenerate:
         run(github, tmp_path)
         names = [call[0] for call in github.calls if call[0] in ("download", "delete_release", "delete_tag")]
         assert names == ["download", "delete_release", "delete_tag"] * 3
-        assert ("delete_tag", PRIVATE, "voice-8-01-intro-1000") in github.calls
+        assert ("delete_tag", PRIVATE, "voice-8-01-intro-l1s1-1000") in github.calls
 
     def test_manifest(self, tmp_path):
         run(FakeGitHub(), tmp_path)
         manifest = json.loads((tmp_path / "out" / "audio" / "manifest.json").read_text(encoding="utf-8"))
         assert manifest["episode"] == "8-conditions"
-        assert [s["id"] for s in manifest["steps"]] == ["intro", "run", "end"]
-        assert manifest["steps"][0] == {"id": "intro", "file": "step-01-intro.mp3", "bytes": 5}
+        assert [s["id"] for s in manifest["segments"]] == ["intro", "run", "end"]
+        assert manifest["segments"][0] == {"id": "intro", "line": 1, "part": 1, "lang": "fr",
+                                           "file": "step-01-intro-l1s1.mp3", "bytes": 5}
 
     def test_waits_between_polls_until_the_runs_finish(self, tmp_path):
         clock = Clock()
-        github = FakeGitHub(states={"8-02-run": [("queued", None), ("in_progress", None), ("completed", "success")]})
+        github = FakeGitHub(states={"8-02-run-l1s1": [("queued", None), ("in_progress", None), ("completed", "success")]})
         result = run(github, tmp_path, clock=clock, poll_seconds=30)
         assert result.ok
         assert clock.sleeps == [30, 30]
 
     def test_a_failed_run_is_reported_and_the_others_still_downloaded(self, tmp_path):
-        github = FakeGitHub(states={"8-02-run": [("completed", "failure")]})
+        github = FakeGitHub(states={"8-02-run-l1s1": [("completed", "failure")]})
         result = run(github, tmp_path)
         assert not result.ok
-        assert result.failed == {"run": "the voice-generator run ended with 'failure'"}
-        assert set(result.files) == {"intro", "end"}
-        assert not any(call[0] == "release" and "8-02-run" in call[2] for call in github.calls)
+        assert result.failed == {R: "the voice-generator run ended with 'failure'"}
+        assert set(result.files) == {I, E}
+        assert not any(call[0] == "release" and "8-02-run-l1s1" in call[2] for call in github.calls)
 
     def test_timeout(self, tmp_path):
-        github = FakeGitHub(states={"8-03-end": [("in_progress", None)]})
+        github = FakeGitHub(states={"8-03-end-l1s1": [("in_progress", None)]})
         result = run(github, tmp_path, poll_seconds=30, timeout_seconds=100)
-        assert result.failed == {"end": "timed out waiting for the voice-generator run"}
-        assert set(result.files) == {"intro", "run"}
+        assert result.failed == {E: "timed out waiting for the voice-generator run"}
+        assert set(result.files) == {I, R}
 
     def test_missing_release_and_missing_asset(self, tmp_path):
-        github = FakeGitHub(missing_release={"8-01-intro"}, missing_asset={"8-02-run"})
+        github = FakeGitHub(missing_release={"8-01-intro-l1s1"}, missing_asset={"8-02-run-l1s1"})
         result = run(github, tmp_path)
-        assert "release" in result.failed["intro"]
-        assert "8-02-run.mp3" in result.failed["run"]
-        assert set(result.files) == {"end"}
+        assert "release" in result.failed[I]
+        assert "8-02-run-l1s1.mp3" in result.failed[R]
+        assert set(result.files) == {E}
 
     def test_a_release_that_cannot_be_deleted_is_reported(self, tmp_path):
         result = run(FakeGitHub(fail_delete=True), tmp_path)
         assert not result.ok
         assert len(result.undeleted) == 3
-        assert result.undeleted[0] == "voice-8-01-intro-1000"
-        assert set(result.files) == {"intro", "run", "end"}
+        assert result.undeleted[0] == "voice-8-01-intro-l1s1-1000"
+        assert set(result.files) == {I, R, E}
 
     def test_a_failing_dispatch_stops_everything(self, tmp_path):
-        github = FakeGitHub(fail_dispatch="8-02-run")
+        github = FakeGitHub(fail_dispatch="8-02-run-l1s1")
         with pytest.raises(VoiceError, match="step 2"):
             run(github, tmp_path)
-        assert [c[1] for c in github.calls if c[0] == "dispatch"] == ["8-01-intro", "8-02-run"]
+        assert [c[1] for c in github.calls if c[0] == "dispatch"] == ["8-01-intro-l1s1", "8-02-run-l1s1"]
 
     def test_custom_voice_and_ref(self, tmp_path):
         github = FakeGitHub()
         run(github, tmp_path, voice="marie", ref="dev")
-        assert github.inputs["8-01-intro"]["voice"] == "marie"
+        assert github.inputs["8-01-intro-l1s1"]["voice"] == "marie"
         assert github.calls[0][4] == "dev"
 
 
@@ -211,17 +229,17 @@ class TestRunCleanup:
     def test_the_run_is_deleted_after_its_release(self, tmp_path):
         github = FakeGitHub()
         run(github, tmp_path)
-        assert github.calls.index(("delete_tag", PRIVATE, "voice-8-01-intro-1000")) < github.calls.index(
+        assert github.calls.index(("delete_tag", PRIVATE, "voice-8-01-intro-l1s1-1000")) < github.calls.index(
             ("delete_run", VOICE_REPO, 1000))
 
     def test_a_failed_run_is_deleted_too(self, tmp_path):
-        github = FakeGitHub(states={"8-02-run": [("completed", "failure")]})
+        github = FakeGitHub(states={"8-02-run-l1s1": [("completed", "failure")]})
         result = run(github, tmp_path)
         assert ("delete_run", VOICE_REPO, 1001) in github.calls
         assert not result.ok and result.undeleted_runs == []
 
     def test_the_run_is_deleted_even_when_its_release_is_missing(self, tmp_path):
-        github = FakeGitHub(missing_release={"8-01-intro"})
+        github = FakeGitHub(missing_release={"8-01-intro-l1s1"})
         run(github, tmp_path)
         assert ("delete_run", VOICE_REPO, 1000) in github.calls
 
@@ -229,17 +247,17 @@ class TestRunCleanup:
         result = run(FakeGitHub(fail_delete_run=True), tmp_path)
         assert not result.ok
         assert result.undeleted_runs == [1000, 1001, 1002]
-        assert set(result.files) == {"intro", "run", "end"}
+        assert set(result.files) == {I, R, E}
 
     def test_runs_that_time_out_are_cancelled_and_reported(self, tmp_path):
-        github = FakeGitHub(states={"8-03-end": [("in_progress", None)]})
+        github = FakeGitHub(states={"8-03-end-l1s1": [("in_progress", None)]})
         result = run(github, tmp_path, poll_seconds=30, timeout_seconds=100)
         assert ("cancel_run", VOICE_REPO, 1002) in github.calls
         assert ("delete_run", VOICE_REPO, 1002) not in github.calls
         assert result.undeleted_runs == [1002]
 
     def test_a_failing_dispatch_cancels_the_runs_already_started(self, tmp_path):
-        github = FakeGitHub(fail_dispatch="8-02-run")
+        github = FakeGitHub(fail_dispatch="8-02-run-l1s1")
         with pytest.raises(VoiceError, match="1000"):
             run(github, tmp_path)
         assert ("cancel_run", VOICE_REPO, 1000) in github.calls

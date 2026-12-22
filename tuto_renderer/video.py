@@ -1,19 +1,33 @@
-"""Assembles the episode: every step shows its frame for the length of its audio (plus a short pause)."""
+"""Assembles the episode: narration, typing, keyboard sounds and mouse pointer, step after step.
+
+Each step is one clip: the screens of out/animation.json (typing = several screens, shown at the time
+of each key), the voice segments of the step, a typing track and the pointer, drawn over the video by
+ffmpeg. The clips are then put end to end.
+"""
 from __future__ import annotations
 
 import json
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from .cursor import write_cursor_png
 from .episode import Episode
+from .sounds import write_typing_wav
+from .voice import plan_jobs
 
 LEAD_SECONDS = 0.25  # silence before the narration of a step
 TAIL_SECONDS = 0.45  # silence after it
+LINE_GAP_SECONDS = 0.15  # between two lines of the narration
+PART_GAP_SECONDS = 0.06  # between two segments of a line (French, English...)
+AFTER_TYPING_SECONDS = 0.8  # the screen stays a little after the last key
+MOVE_SECONDS = 0.6  # a move of the pointer
+ANTICIPATION_SECONDS = 0.15  # the pointer arrives as the line starts to be said
+START_POSITION = (960, 1130)  # below the screen: the pointer comes in from the bottom
 FPS = 30
-FFMPEG_TIMEOUT_SECONDS = 900
+FFMPEG_TIMEOUT_SECONDS = 1800
 
 Runner = Callable[[list[str]], int]
 Probe = Callable[[Path], float]
@@ -26,14 +40,32 @@ class VideoError(Exception):
 
 
 @dataclass(frozen=True)
+class Segment:
+    path: Path
+    start: float
+    seconds: float
+
+
+@dataclass(frozen=True)
+class Move:
+    t0: float
+    t1: float
+    x: int
+    y: int
+
+
+@dataclass
 class Clip:
     index: int
     step_id: str
-    frame: Path
-    audio: Path
-    audio_seconds: float
-    duration: float
     start: float
+    duration: float
+    segments: list[Segment]
+    line_starts: list[float]
+    frames: list[tuple[float, Path]]
+    keys: list[tuple[float, str]]
+    origin: tuple[int, int]
+    moves: list[Move] = field(default_factory=list)
 
     @property
     def stem(self) -> str:
@@ -61,44 +93,136 @@ def ffprobe_seconds(path: Path, ffprobe: str | None = None) -> float:
         raise VideoError(f"cannot read the duration of {path.name}") from None
 
 
-def plan_clips(episode: Episode, frames_dir: Path, audio_dir: Path, probe: Probe) -> list[Clip]:
+def _load_animation(episode: Episode, out_dir: Path) -> dict:
+    path = out_dir / "animation.json"
+    if not path.is_file():
+        raise VideoError("animation.json not found: run the frames step first")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise VideoError(f"animation.json is not valid JSON: {error}") from error
+    if data.get("episode") != episode.name or [s.get("id") for s in data.get("steps", [])] != [s.id for s in episode.steps]:
+        raise VideoError("animation.json does not match the episode: run the frames step again")
+    return data
+
+
+def plan_clips(episode: Episode, out_dir: Path, probe: Probe) -> list[Clip]:
+    animation = _load_animation(episode, out_dir)
+    audio_dir = out_dir / "audio"
+    jobs = plan_jobs(episode)
+
     problems: list[str] = []
-    found = []
-    for index, step in enumerate(episode.steps, start=1):
-        stem = f"step-{index:02d}-{step.id}"
-        frame, audio = frames_dir / f"{stem}.png", audio_dir / f"{stem}.mp3"
-        for kind, path in (("frame", frame), ("audio", audio)):
-            if not path.is_file():
-                problems.append(f"step {index} ({step.id}): {kind} file {path.name} not found")
-        found.append((index, step.id, frame, audio))
+    for index, (step, planned) in enumerate(zip(episode.steps, animation["steps"]), start=1):
+        for job in (j for j in jobs if j.step_index == index):
+            if not (audio_dir / job.filename).is_file():
+                problems.append(f"step {index} ({step.id}): audio file {job.filename} not found")
+        for beat in planned["beats"]:
+            if not (out_dir / beat["frame"]).is_file():
+                problems.append(f"step {index} ({step.id}): frame {beat['frame']} not found")
     if problems:
         raise VideoError(problems)
 
     clips: list[Clip] = []
-    start = 0.0
-    for index, step_id, frame, audio in found:
-        seconds = probe(audio)
-        if seconds <= 0:
-            raise VideoError(f"step {index} ({step_id}): the audio is empty")
-        duration = seconds + LEAD_SECONDS + TAIL_SECONDS
-        clips.append(Clip(index, step_id, frame, audio, seconds, duration, start))
+    start, position = 0.0, START_POSITION
+    for index, (step, planned) in enumerate(zip(episode.steps, animation["steps"]), start=1):
+        segments: list[Segment] = []
+        line_starts: list[float] = []
+        cursor = LEAD_SECONDS
+        for line in range(1, len(step.narration) + 1):
+            line_jobs = [j for j in jobs if j.step_index == index and j.line == line]
+            line_starts.append(cursor)
+            for part, job in enumerate(line_jobs):
+                seconds = probe(audio_dir / job.filename)
+                if seconds <= 0:
+                    raise VideoError(f"step {index} ({step.id}): the audio {job.filename} is empty")
+                segments.append(Segment(audio_dir / job.filename, cursor, seconds))
+                cursor += seconds + (PART_GAP_SECONDS if part < len(line_jobs) - 1 else 0.0)
+            cursor += LINE_GAP_SECONDS
+        narration_end = cursor - LINE_GAP_SECONDS
+        duration = narration_end + TAIL_SECONDS
+
+        beats = planned["beats"]
+        frames = [(0.0, out_dir / beats[0]["frame"])]
+        keys: list[tuple[float, str]] = []
+        if len(beats) > 1:
+            time = line_starts[min(max(int(planned.get("type_line") or len(line_starts)), 1), len(line_starts)) - 1]
+            for beat in beats[1:]:
+                time += beat["delay"]
+                frames.append((time, out_dir / beat["frame"]))
+                if beat.get("sound"):
+                    keys.append((time, beat["sound"]))
+            duration = max(duration, time + AFTER_TYPING_SECONDS)
+
+        moves: list[Move] = []
+        origin, ready = position, 0.0
+        for target in sorted(planned.get("pointer") or [], key=lambda item: item["at"]):
+            t0 = max(ready, line_starts[min(max(target["at"], 1), len(line_starts)) - 1] - ANTICIPATION_SECONDS)
+            moves.append(Move(t0, t0 + MOVE_SECONDS, int(target["x"]), int(target["y"])))
+            ready = t0 + MOVE_SECONDS
+            position = (int(target["x"]), int(target["y"]))
+        clips.append(Clip(index, step.id, start, duration, segments, line_starts, frames, keys, origin, moves))
         start += duration
     return clips
 
 
-def clip_argv(ffmpeg: str, clip: Clip, out: Path) -> list[str]:
-    return [
-        ffmpeg, "-y", "-loglevel", "error",
-        "-loop", "1", "-framerate", str(FPS), "-i", str(clip.frame), "-i", str(clip.audio),
-        "-af", f"adelay={int(LEAD_SECONDS * 1000)}:all=1,apad",
-        "-c:v", "libx264", "-tune", "stillimage", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-        "-r", str(FPS), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
-        "-t", f"{clip.duration:.3f}", str(out),
-    ]
+def frames_list(clip: Clip) -> str:
+    """The list of screens for ffmpeg's concat demuxer: each one with the time it stays."""
+    lines = []
+    for number, (time, path) in enumerate(clip.frames):
+        end = clip.frames[number + 1][0] if number + 1 < len(clip.frames) else clip.duration
+        lines += [_file_line(path), f"duration {max(end - time, 0.001):.3f}"]
+    lines.append(_file_line(clip.frames[-1][1]))  # the last duration is ignored unless the file comes again
+    return "\n".join(lines) + "\n"
+
+
+def _file_line(path: Path) -> str:
+    return "file '{}'".format(str(path).replace("'", "'\\''"))
+
+
+def pointer_expression(origin: int, moves: list[Move], axis: str) -> str:
+    """ffmpeg expression of the position of the pointer at time t: it waits, glides (eased), waits..."""
+    value = origin
+    steps: list[tuple[float, float, int, int]] = []
+    for move in moves:
+        steps.append((move.t0, move.t1, value, move.x if axis == "x" else move.y))
+        value = move.x if axis == "x" else move.y
+    expression = str(value)
+    for t0, t1, source, target in reversed(steps):
+        progress = f"((t-{t0:.3f})/{t1 - t0:.3f})"
+        glide = f"{source}+({target}-{source})*({progress}*{progress}*(3-2*{progress}))"
+        expression = f"if(lt(t,{t1:.3f}),{glide},{expression})"
+        expression = f"if(lt(t,{t0:.3f}),{source},{expression})"
+    return expression
+
+
+def clip_argv(ffmpeg: str, clip: Clip, out: Path, cursor: Path, typing: Path | None, frames: Path) -> list[str]:
+    argv = [ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(frames),
+            "-loop", "1", "-framerate", str(FPS), "-i", str(cursor)]
+    for segment in clip.segments:
+        argv += ["-i", str(segment.path)]
+    if typing is not None:
+        argv += ["-i", str(typing)]
+
+    x = pointer_expression(clip.origin[0], clip.moves, "x")
+    y = pointer_expression(clip.origin[1], clip.moves, "y")
+    graph = [f"[0:v]fps={FPS},format=yuv420p[bg]", "[1:v]format=rgba[cur]",
+             f"[bg][cur]overlay=x='{x}':y='{y}':eval=frame:format=auto,format=yuv420p[v]"]
+    labels = []
+    for number, segment in enumerate(clip.segments):
+        graph.append(f"[{number + 2}:a]adelay={int(round(segment.start * 1000))}:all=1[a{number}]")
+        labels.append(f"[a{number}]")
+    if typing is not None:
+        labels.append(f"[{len(clip.segments) + 2}:a]")
+    graph.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=longest,apad[a]")
+    argv += ["-filter_complex", ";".join(graph), "-map", "[v]", "-map", "[a]",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(FPS),
+             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+             "-t", f"{clip.duration:.3f}", str(out)]
+    return argv
 
 
 def concat_list(paths: list[Path]) -> str:
-    return "".join("file '{}'\n".format(str(path).replace("'", "'\\''")) for path in paths)
+    return "".join(_file_line(path) + "\n" for path in paths)
 
 
 def _run(argv: list[str]) -> int:
@@ -108,29 +232,39 @@ def _run(argv: list[str]) -> int:
         return 124
 
 
-def build_video(episode: Episode, frames_dir: Path, audio_dir: Path, out_dir: Path, runner: Runner | None = None,
-                probe: Probe | None = None, ffmpeg: str | None = None) -> VideoResult:
+def build_video(episode: Episode, out_dir: Path, runner: Runner | None = None, probe: Probe | None = None,
+                ffmpeg: str | None = None) -> VideoResult:
     ffmpeg = ffmpeg or shutil.which("ffmpeg")
     if not ffmpeg:
         raise VideoError("ffmpeg not found: install it (sudo apt-get install ffmpeg)")
     runner = runner or _run
-    frames_dir, audio_dir, out_dir = frames_dir.resolve(), audio_dir.resolve(), out_dir.resolve()
-    clips = plan_clips(episode, frames_dir, audio_dir, probe or ffprobe_seconds)
+    out_dir = out_dir.resolve()
+    clips = plan_clips(episode, out_dir, probe or ffprobe_seconds)
 
-    clips_dir = out_dir / "clips"
+    video_dir = out_dir / "video"
+    clips_dir = video_dir / "clips"
     clips_dir.mkdir(parents=True, exist_ok=True)
+    cursor = video_dir / "cursor.png"
+    write_cursor_png(cursor)
+
     made: list[Path] = []
     for clip in clips:
         target = clips_dir / f"{clip.stem}.mp4"
         target.unlink(missing_ok=True)
-        code = runner(clip_argv(ffmpeg, clip, target))
+        typing = None
+        if clip.keys:
+            typing = clips_dir / f"{clip.stem}.typing.wav"
+            write_typing_wav(typing, clip.keys, clip.duration)
+        listing = clips_dir / f"{clip.stem}.frames.txt"
+        listing.write_text(frames_list(clip), encoding="utf-8")
+        code = runner(clip_argv(ffmpeg, clip, target, cursor, typing, listing))
         if code != 0 or not target.is_file():
             raise VideoError(f"step {clip.index} ({clip.step_id}): ffmpeg exited with code {code}")
         made.append(target)
 
-    listing = out_dir / "clips.txt"
+    listing = video_dir / "clips.txt"
     listing.write_text(concat_list(made), encoding="utf-8")
-    video = out_dir / "episode.mp4"
+    video = video_dir / "episode.mp4"
     video.unlink(missing_ok=True)
     code = runner([ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
                    "-c", "copy", "-movflags", "+faststart", str(video)])
@@ -138,10 +272,14 @@ def build_video(episode: Episode, frames_dir: Path, audio_dir: Path, out_dir: Pa
         raise VideoError(f"concat: ffmpeg exited with code {code}")
 
     total = sum(clip.duration for clip in clips)
-    timeline = {
-        "episode": episode.name, "total_seconds": round(total, 3),
-        "steps": [{"id": c.step_id, "start": round(c.start, 3), "duration": round(c.duration, 3),
-                   "audio_seconds": round(c.audio_seconds, 3)} for c in clips],
-    }
-    (out_dir / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    steps = []
+    for clip, step in zip(clips, episode.steps):
+        ends = clip.line_starts[1:] + [clip.duration - TAIL_SECONDS]
+        steps.append({
+            "id": clip.step_id, "start": round(clip.start, 3), "duration": round(clip.duration, 3),
+            "lines": [{"text": text, "start": round(clip.start + begin, 3), "end": round(clip.start + end, 3)}
+                      for text, begin, end in zip(step.narration, clip.line_starts, ends)],
+        })
+    timeline = {"episode": episode.name, "total_seconds": round(total, 3), "steps": steps}
+    (video_dir / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return VideoResult(video=video, total_seconds=total, clips=clips)

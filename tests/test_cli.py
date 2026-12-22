@@ -22,8 +22,12 @@ def fake_runner(argv):
     return 0
 
 
+def fake_dumper(argv):
+    return '<script type="application/json" id="geometry">{}</script>'
+
+
 def run(command, env, root, lines):
-    return main([command], env, root=root, runner=fake_runner, chrome="chrome", out=lines.append)
+    return main([command], env, root=root, runner=fake_runner, chrome="chrome", dumper=fake_dumper, out=lines.append)
 
 
 def test_validate_ok(tmp_path):
@@ -82,7 +86,7 @@ def test_frames_with_a_relative_out_dir_like_the_workflow(monkeypatch, tmp_path)
     monkeypatch.chdir(tmp_path)
     lines = []
     code = main(["frames"], {"EPISODE": "8-conditions", "OUT_DIR": "out"}, root=Path.cwd(),
-                runner=fake_runner, chrome="chrome", out=lines.append)
+                runner=fake_runner, chrome="chrome", dumper=fake_dumper, out=lines.append)
     assert code == 0, lines
     assert (tmp_path / "out" / "frames" / "step-01-intro.png").is_file()
 
@@ -117,13 +121,13 @@ class TestVoiceCommand:
         lines = []
         code = main(["voice"], env, root=tmp_path, github=self.fake_github(), sleep=lambda s: None, out=lines.append)
         assert code == 0, lines
-        assert (tmp_path / "out" / "audio" / "step-01-intro.mp3").is_file()
+        assert (tmp_path / "out" / "audio" / "step-01-intro-l1s1.mp3").is_file()
         assert "1 audio file" in summary.read_text(encoding="utf-8")
 
     def test_a_failed_step_fails_the_command(self, tmp_path):
         from tests.test_voice import FakeGitHub
         write_episode(tmp_path)
-        github = FakeGitHub(states={"8-01-intro": [("completed", "failure")]})
+        github = FakeGitHub(states={"8-01-intro-l1s1": [("completed", "failure")]})
         lines = []
         env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
         code = main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append)
@@ -133,7 +137,7 @@ class TestVoiceCommand:
     def test_a_failing_dispatch_is_an_error_line(self, tmp_path):
         from tests.test_voice import FakeGitHub
         write_episode(tmp_path)
-        github = FakeGitHub(fail_dispatch="8-01-intro")
+        github = FakeGitHub(fail_dispatch="8-01-intro-l1s1")
         lines = []
         env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
         assert main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append) == 1
@@ -158,7 +162,10 @@ class TestVideoCommand:
         (out / "frames").mkdir(parents=True)
         (out / "audio").mkdir(parents=True)
         (out / "frames" / "step-01-intro.png").write_bytes(b"png")
-        (out / "audio" / "step-01-intro.mp3").write_bytes(b"mp3")
+        (out / "audio" / "step-01-intro-l1s1.mp3").write_bytes(b"mp3")
+        animation = {"episode": "8-conditions", "steps": [{"id": "intro", "index": 1, "type_line": 1, "pointer": [],
+                     "beats": [{"delay": 0.0, "frame": "frames/step-01-intro.png", "sound": None}]}]}
+        (out / "animation.json").write_text(json.dumps(animation), encoding="utf-8")
         return out
 
     def test_video_is_built_and_summarized(self, tmp_path):

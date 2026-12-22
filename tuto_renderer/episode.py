@@ -35,6 +35,8 @@ class Step:
     left: dict | None
     middle: dict | None
     right: dict | None
+    pointer: tuple | None = None  # where the mouse goes: [{"band", "line" | "target", "at"}]
+    type_line: int | None = None  # narration line (1-based) during which the typing happens
 
 
 @dataclass(frozen=True)
@@ -58,6 +60,8 @@ class ResolvedStep:
     left: dict
     middle: dict
     right: dict
+    pointer: tuple | None = None
+    type_line: int | None = None
 
 
 def parse_episode_name(name: str) -> tuple[int, str]:
@@ -81,6 +85,29 @@ def _check_band(step_label: str, band: str, state, problems: list[str]) -> None:
     allowed = BAND_TYPES[band]
     if state.get("type") not in allowed:
         problems.append(f"{step_label}: {band}.type '{state.get('type')}' is not one of {', '.join(allowed)}")
+
+
+def _check_pointer(label: str, raw, lines: int, problems: list[str]) -> tuple | None:
+    if raw is None:
+        return None
+    items = [raw] if isinstance(raw, dict) else raw
+    if not isinstance(items, list) or not items or not all(isinstance(item, dict) for item in items):
+        problems.append(f"{label}: pointer must be an object or a list of objects")
+        return None
+    valid = True
+    for item in items:
+        line, target, at = item.get("line"), item.get("target"), item.get("at", 1)
+        if item.get("band") not in BANDS:
+            problems.append(f"{label}: pointer.band must be one of {', '.join(BANDS)}")
+            valid = False
+        if not ((isinstance(line, int) and not isinstance(line, bool) and line >= 1 and target is None)
+                or (isinstance(target, str) and target.strip() and line is None)):
+            problems.append(f"{label}: pointer needs a line (number, from 1) or a target (name)")
+            valid = False
+        if not (isinstance(at, int) and not isinstance(at, bool) and 1 <= at <= lines):
+            problems.append(f"{label}: pointer.at must be a line of the narration (1 to {lines})")
+            valid = False
+    return tuple(items) if valid else None
 
 
 def load_episode(root: Path, name: str) -> Episode:
@@ -129,6 +156,12 @@ def load_episode(root: Path, name: str) -> Episode:
                 or not all(isinstance(line, str) and line.strip() for line in narration)):
             problems.append(f"{label}: narration must be a non-empty list of non-empty lines")
             narration = []
+        pointer = _check_pointer(label, raw.get("pointer"), len(narration), problems)
+        type_line = raw.get("type_line")
+        if type_line is not None and not (isinstance(type_line, int) and not isinstance(type_line, bool)
+                                          and 1 <= type_line <= len(narration)):
+            problems.append(f"{label}: type_line must be a line of the narration (1 to {len(narration)})")
+            type_line = None
         bands = {}
         for band in BANDS:
             if band in raw:
@@ -138,7 +171,7 @@ def load_episode(root: Path, name: str) -> Episode:
             for band in BANDS:
                 if raw.get(band) is None:
                     problems.append(f"first step must define the {band} band")
-        steps.append(Step(id=str(step_id), narration=narration, **bands))
+        steps.append(Step(id=str(step_id), narration=narration, pointer=pointer, type_line=type_line, **bands))
 
     if problems:
         raise EpisodeError(problems)
@@ -155,7 +188,7 @@ def resolve_steps(episode: Episode) -> list[ResolvedStep]:
             if state is not None:
                 current[band] = state
         resolved.append(ResolvedStep(
-            index=index, id=step.id, narration=list(step.narration),
+            index=index, id=step.id, narration=list(step.narration), pointer=step.pointer, type_line=step.type_line,
             **{band: copy.deepcopy(current[band]) for band in BANDS},
         ))
     return resolved

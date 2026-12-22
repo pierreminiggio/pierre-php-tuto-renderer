@@ -13,7 +13,8 @@ from typing import Callable
 
 from .episode import Episode
 from .github import GitHub, GitHubError
-from .narration import audio_stem, spoken_text
+from .narration import segment_stem
+from .speech import speak
 
 VOICE_GENERATOR_REPO = "pierreminiggio/voice-generator"
 VOICE_GENERATOR_WORKFLOW = "generate.yml"
@@ -30,16 +31,24 @@ class VoiceError(Exception):
 
 @dataclass(frozen=True)
 class VoiceJob:
+    """One spoken segment: a part of a narration line, in one language."""
     step_index: int
     step_id: str
+    line: int
+    part: int
+    lang: str
     stem: str
     text: str
+
+    @property
+    def filename(self) -> str:
+        return f"step-{self.step_index:02d}-{self.step_id}-l{self.line}s{self.part}.mp3"
 
 
 @dataclass
 class VoiceResult:
-    files: dict[str, Path] = field(default_factory=dict)  # step id -> audio file
-    failed: dict[str, str] = field(default_factory=dict)  # step id -> reason
+    files: dict[str, Path] = field(default_factory=dict)  # segment stem -> audio file
+    failed: dict[str, str] = field(default_factory=dict)  # segment stem -> reason
     undeleted: list[str] = field(default_factory=list)  # tags of releases that are still there
     undeleted_runs: list[int] = field(default_factory=list)  # voice-generator runs that are still there
 
@@ -49,17 +58,23 @@ class VoiceResult:
 
 
 def plan_jobs(episode: Episode) -> list[VoiceJob]:
-    return [
-        VoiceJob(index, step.id, audio_stem(episode, index, step.id), spoken_text(step.narration))
-        for index, step in enumerate(episode.steps, start=1)
-    ]
+    jobs = []
+    for index, step in enumerate(episode.steps, start=1):
+        for line, text in enumerate(step.narration, start=1):
+            for part, segment in enumerate(speak(text), start=1):
+                stem = segment_stem(episode, index, step.id, line, part)
+                jobs.append(VoiceJob(index, step.id, line, part, segment.lang, stem, segment.text))
+    return jobs
 
 
-def dispatch_inputs(job: VoiceJob, voice: str = DEFAULT_VOICE, language: str = "fr") -> dict[str, str]:
-    return {
-        "voice": voice, "text": job.text, "language": language, "format": "mp3",
+def dispatch_inputs(job: VoiceJob, voice: str = DEFAULT_VOICE) -> dict[str, str]:
+    inputs = {
+        "voice": voice, "text": job.text, "language": job.lang, "format": "mp3",
         "delivery": "private-release", "output_name": job.stem,
     }
+    if job.lang != "fr":  # 0 limits the French accent on the English keywords
+        inputs["cfg_weight"] = "0"
+    return inputs
 
 
 def generate_voices(
@@ -89,9 +104,9 @@ def generate_voices(
                 _cancel(github, workflow_repo, started_id)
             note = (f"; the runs already started ({', '.join(map(str, started))}) were cancelled, delete them by hand"
                     if started else "")
-            raise VoiceError(f"step {job.step_index} ({job.step_id}): {error}{note}") from error
-        runs[job.step_id] = (job, run_id)
-        log(f"step {job.step_index} ({job.step_id}): voice run {run_id} started")
+            raise VoiceError(f"step {job.step_index} ({job.step_id}), {job.stem}: {error}{note}") from error
+        runs[job.stem] = (job, run_id)
+        log(f"{job.stem}: voice run {run_id} started")
 
     audio_dir = out_dir / "audio"
     audio_dir.mkdir(parents=True, exist_ok=True)
@@ -124,7 +139,7 @@ def generate_voices(
                 github.delete_run(workflow_repo, run_id)
             except GitHubError:
                 result.undeleted_runs.append(run_id)
-            log(f"step {job.step_index} ({job.step_id}): " + ("audio downloaded" if step_id in result.files else "failed"))
+            log(f"{job.stem}: " + ("audio downloaded" if step_id in result.files else "failed"))
         if not pending:
             break
         if clock() - started >= timeout_seconds:
@@ -152,22 +167,22 @@ def _collect(github: GitHub, private_repo: str, job: VoiceJob, run_id: int, audi
     try:
         release = github.release_by_tag(private_repo, tag)
         if release is None:
-            result.failed[job.step_id] = f"release {tag} not found in the private repository"
+            result.failed[job.stem] = f"release {tag} not found in the private repository"
             return
         asset = next((a for a in release.get("assets", []) if a.get("name") == asset_name), None)
         if asset is None:
-            result.failed[job.step_id] = f"audio file {asset_name} not found in the release {tag}"
+            result.failed[job.stem] = f"audio file {asset_name} not found in the release {tag}"
             return
         data = github.download_asset(private_repo, asset["id"])
     except GitHubError as error:
-        result.failed[job.step_id] = str(error)
+        result.failed[job.stem] = str(error)
         return
     if not data:
-        result.failed[job.step_id] = f"audio file {asset_name} is empty"
+        result.failed[job.stem] = f"audio file {asset_name} is empty"
         return
-    target = audio_dir / f"step-{job.step_index:02d}-{job.step_id}.mp3"
+    target = audio_dir / job.filename
     target.write_bytes(data)
-    result.files[job.step_id] = target
+    result.files[job.stem] = target
     try:  # the audio of the private release must not stay there once it is downloaded
         github.delete_release(private_repo, release["id"])
         github.delete_tag(private_repo, tag)
@@ -176,10 +191,11 @@ def _collect(github: GitHub, private_repo: str, job: VoiceJob, run_id: int, audi
 
 
 def _write_manifest(episode: Episode, jobs: list[VoiceJob], result: VoiceResult, audio_dir: Path) -> None:
-    steps = [
-        {"id": job.step_id, "file": result.files[job.step_id].name, "bytes": result.files[job.step_id].stat().st_size}
-        for job in jobs if job.step_id in result.files
+    segments = [
+        {"id": job.step_id, "line": job.line, "part": job.part, "lang": job.lang,
+         "file": result.files[job.stem].name, "bytes": result.files[job.stem].stat().st_size}
+        for job in jobs if job.stem in result.files
     ]
     (audio_dir / "manifest.json").write_text(
-        json.dumps({"episode": episode.name, "steps": steps}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
+        json.dumps({"episode": episode.name, "segments": segments}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
     )

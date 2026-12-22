@@ -22,9 +22,15 @@ The workflow validates the name and the episode first (every problem is listed a
 
 ## Voices
 
-Every step is voiced by its own run of the `generate.yml` workflow of [`pierreminiggio/voice-generator`](https://github.com/pierreminiggio/voice-generator), dispatched through the GitHub API. All the runs start at once and are polled until they finish (timeout 2 h 30). Each run publishes its audio as a release of the **private** repository of voice-generator. We download the file to `out/audio/step-XX-<id>.mp3` (and `out/audio/manifest.json`), then **delete the release and its tag**.
+Every segment of the narration is voiced by its own run of the `generate.yml` workflow of [`pierreminiggio/voice-generator`](https://github.com/pierreminiggio/voice-generator), dispatched through the GitHub API. All the runs start at once and are polled until they finish (timeout 2 h 30). Each run publishes its audio as a release of the **private** repository of voice-generator. We download the file to `out/audio/step-XX-<id>-l<line>s<part>.mp3` (and `out/audio/manifest.json`), then **delete the release and its tag**.
 
 The narration of a step is sent as the inline `text` input, so it is visible in the (public) inputs of the voice-generator run. Every line of the narration becomes a sentence.
+
+**How the text is spoken** (`tuto_renderer/speech.py`): write the narration as it reads, the renderer adapts it for the voice.
+
+- File names: `index.php` is said "index point PHP".
+- Symbols (in the text or between quotes): `>=` supérieur ou égal, `<=` inférieur ou égal, `==` double égal, `===` triple égal, `!=` différent de, `!==` strictement différent de, `=` égal, `>` supérieur à, `<` inférieur à, `&&` et, `||` ou, `$age` dollar age. Parentheses are not read.
+- Programming keywords (`if`, `else`, `elseif` said "else if", `true`, `false`, `echo`, `var_dump` said "var dump", `bool`, `return`, `function`) are spoken by an **English** voice: the line is cut into segments, one voice-generator run per segment (`language: en`, `cfg_weight: 0` to limit the French accent), and the segments are put back together in the video.
 
 Repository secrets to add here (Settings → Secrets and variables → Actions):
 
@@ -46,7 +52,7 @@ The first episode created in this repository is number **8**: 7 episodes were pu
   "number": 8,
   "slug": "conditions",
   "title": "Les conditions en PHP (if, else, elseif)",
-  "title_file": "Les conditions.txt",
+  "title_file": "^ Les conditions.txt",
   "steps": [
     {
       "id": "intro",
@@ -59,7 +65,13 @@ The first episode created in this repository is number **8**: 7 episodes were pu
 }
 ```
 
-A step is one screen plus what is said while it is shown. The first step defines the three bands; a band left out of a later step keeps its previous state. Step ids are unique (`a-z`, `0-9`, `-`, `_`).
+A step is one screen plus what is said while it is shown. Optional keys of a step:
+
+- `pointer`: where the mouse goes, an object or a list of `{ "at": <narration line, from 1>, "band": "left|middle|right", "line": <code line> | "target": "<name>" }`. The pointer glides to the target as the narration line starts, and stays there. Targets: `code-<n>` (or `"line": n`), `command-<n>` and `output-<n>` in a console (n-th command), `kicker`, `heading`, `description`, `code`, `table`, `section-<n>`, `example` in a doc, `heading`, `text`, `field`, `button` in a web page, `folder-current`, `title-file`, `entry-<n>` on the left. An unknown name stops the render and lists the available ones.
+- `type_line`: the narration line (from 1) during which the typing happens; by default the last one.
+- In a band, `"typed": false` makes the screen appear at once instead of being typed.
+
+**Typing.** What is new in the middle band compared with the last screen of the same kind is typed key by key (with keyboard sounds): new lines (Enter, auto-indent), the characters added to a line, a value that is erased then retyped, deleted lines. In a console, the command is typed, Enter is pressed, then the output appears; a console that does not continue the previous one is cleared and typed again. The first step is never typed. The first step defines the three bands; a band left out of a later step keeps its previous state. Step ids are unique (`a-z`, `0-9`, `-`, `_`).
 
 ## The screen
 
@@ -95,11 +107,13 @@ Rules for contributors and agents are in [AGENTS.md](AGENTS.md): TDD, and every 
 
 ## The video
 
-Once the voices are there, each step becomes a clip (its frame shown for the length of its audio, plus 0.25 s before and 0.45 s after), and the clips are concatenated into `out/video/episode.mp4` (1920x1080, H.264 + AAC). `out/video/timeline.json` gives the start and duration of every step (useful later for subtitles). The video is uploaded as the artifact `video-<episode>`; as for the audio, artifacts of a public repository can be downloaded by any signed-in GitHub user, so untick `upload_video` if you do not want that.
+The `frames` step renders the final screen of every step (`out/frames`), the screens of the typing (`out/states`, one image per key, rendered by several Chromes at once) and `out/animation.json` (the screens, their timing, the places where the mouse goes, read from the page itself).
+
+Once the voices are there, each step becomes a clip: the segments of the narration one after the other (0.25 s of silence before, 0.45 s after), the typing starting with its narration line, keyboard sounds synthesized (nothing to download) and the mouse pointer drawn over the video. The clips are concatenated into `out/video/episode.mp4` (1920x1080, H.264 + AAC). `out/video/timeline.json` gives the start and duration of every step and the start and end of every line of narration (useful later for subtitles). The video is uploaded as the artifact `video-<episode>`; as for the audio, artifacts of a public repository can be downloaded by any signed-in GitHub user, so untick `upload_video` if you do not want that.
 
 Every voice-generator run is deleted as soon as it has finished (success or failure), since its inputs contain the narration. This is why the token needs **Actions: read and write** on `voice-generator`. A run that cannot be deleted is reported as an error in the log: delete it by hand.
 
 ## Next increments
 
-1. Typing animation of the code.
-2. Subtitles (.sbv) from `timeline.json`, title card.
+1. Subtitles (.sbv) from `timeline.json`, title card.
+2. Typing in the web band (the field), a click effect on the pointer.

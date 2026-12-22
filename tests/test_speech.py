@@ -1,0 +1,75 @@
+from tuto_renderer.speech import Segment, speak
+
+
+def fr(text):
+    return Segment("fr", text)
+
+
+def en(text):
+    return Segment("en", text)
+
+
+def test_plain_french_is_one_segment_with_a_final_full_stop():
+    assert speak("Je crée un fichier") == [fr("Je crée un fichier.")]
+
+
+def test_an_existing_final_punctuation_is_kept():
+    assert speak("Et si j'exécute ?") == [fr("Et si j'exécute ?")]
+
+
+def test_file_names_are_spelled_with_point():
+    assert speak("Et je crée un fichier index.php.") == [fr("Et je crée un fichier index point PHP.")]
+    assert speak("J'ouvre notes.txt") == [fr("J'ouvre notes point TXT.")]
+
+
+def test_comparison_symbols_are_read_in_french():
+    assert speak('la condition : "$age >= 18"')[-1].text.endswith("dollar age supérieur ou égal 18.")
+    text = " ".join(s.text for s in speak('avec "==" ou "===" ou "!=" ou "<=" ou ">"'))
+    for words in ("double égal", "triple égal", "différent de", "inférieur ou égal", "supérieur à"):
+        assert words in text
+    assert "==" not in text and "<" not in text
+
+
+def test_a_single_equal_and_variable_signs():
+    text = " ".join(s.text for s in speak('un seul "=" avec "$a"'))
+    assert "égal" in text and "dollar a" in text and "$" not in text and "=" not in text
+
+
+def test_keywords_are_said_by_an_english_voice():
+    assert speak('j\'écris "if", et entre parenthèses') == [fr("j'écris"), en("if"), fr("et entre parenthèses.")]
+
+
+def test_adjacent_keywords_are_merged_into_one_english_segment():
+    assert speak('soit "true", soit "false"') == [fr("soit"), en("true"), fr("soit"), en("false.")]
+    assert [s.lang for s in speak('"true" "false"')] == ["en"]
+    assert speak('"true" "false"')[0].text == "true false."
+
+
+def test_elseif_is_said_else_if():
+    assert en("else if.") in speak('un "elseif"')
+
+
+def test_french_text_in_quotes_stays_french():
+    assert speak('un echo "Tu es majeur"') == [fr("un"), en("echo"), fr("Tu es majeur.")]
+
+
+def test_var_dump_and_bool_with_parentheses():
+    segments = speak('un var_dump de "18 >= 18", on voit "bool(true)"')
+    assert [s.lang for s in segments] == ["fr", "en", "fr", "en"]
+    text = " ".join(s.text for s in segments)
+    assert "var dump" in text and "(" not in text and ")" not in text
+
+
+def test_quotes_are_never_spoken():
+    for segment in speak('Il dit "bonjour" et « salut »'):
+        assert '"' not in segment.text and "«" not in segment.text and "»" not in segment.text
+
+
+def test_words_that_contain_a_keyword_are_left_alone():
+    assert speak("c'est notifier") == [fr("c'est notifier.")]
+    assert speak("il y a un affichage") == [fr("il y a un affichage.")]
+
+
+def test_no_space_is_left_before_the_punctuation():
+    assert speak('la condition "$age >= 18".')[-1].text.endswith("égal 18.")
+    assert " ," not in " ".join(s.text for s in speak('avec "==", et "!=", voilà'))

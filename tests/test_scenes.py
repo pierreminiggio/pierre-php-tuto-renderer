@@ -217,7 +217,7 @@ class TestRightBand:
 def test_texts_from_the_data_are_escaped():
     html = scene(right={"type": "doc", "heading": "<script>alert(1)</script>"},
                  left={"type": "tutorials"}, ep=episode(title_file="a<b>.txt"))
-    assert "<script>" not in html
+    assert "<script>alert" not in html
     assert "&lt;script&gt;" in html
     assert "a<b>.txt" not in html
 
@@ -231,5 +231,53 @@ def test_code_ligatures_are_disabled():
 
 def test_explorer_names_do_not_use_the_doc_label_style():
     html = scene(ep=episode(number=8))
-    assert re.search(r'data-folder="8" data-current="true"><svg.*?</svg><span class="name">8</span>', html)
-    assert 'data-title-file="true"><svg' in html and '<span class="name">Les conditions.txt</span>' in html
+    assert re.search(r'data-folder="8" data-current="true" data-target="folder-current"><svg.*?</svg><span class="name">8</span>', html)
+    assert 'data-title-file="true" data-target="title-file"><svg' in html and '<span class="name">Les conditions.txt</span>' in html
+
+
+class TestTypingAndTargets:
+    def test_a_terminal_shows_the_command_being_typed_after_the_prompt(self):
+        html = scene(middle={"type": "terminal", "entries": [], "typing": "php i"})
+        assert "php i" in html and html.count('class="caret block"') == 1
+        assert html.index("php i") < html.index('class="caret block"')
+
+    def test_no_typing_key_keeps_the_empty_prompt(self):
+        html = scene(middle={"type": "terminal", "entries": []})
+        assert html.count('class="caret block"') == 1
+
+    def test_typed_text_is_escaped(self):
+        html = scene(middle={"type": "terminal", "entries": [], "typing": "<b>"})
+        assert "&lt;b&gt;" in html and "<b>" not in html
+
+    def targets(self, html):
+        return set(re.findall(r'data-target="([^"]+)"', html))
+
+    def test_code_lines_are_targets(self):
+        html = scene(middle={"type": "code", "tabs": ["a.php"], "lines": ["<?php", "", "echo 1;"]})
+        assert {"code-1", "code-2", "code-3"} <= self.targets(html)
+
+    def test_terminal_commands_and_outputs_are_targets(self):
+        html = scene(middle={"type": "terminal", "entries": [
+            {"command": "php a.php", "output": ["x", "y"]}, {"command": "php b.php", "output": []}]})
+        assert {"command-1", "output-1", "command-2"} <= self.targets(html)
+        assert "output-2" not in self.targets(html)
+
+    def test_doc_parts_are_targets(self):
+        html = scene(right={"type": "doc", "kicker": "k", "heading": "if", "description": "d", "code": "c",
+                            "table": {"rows": [["a", "b"]]}, "sections": [{"label": "l", "text": "t"}],
+                            "example": {"label": "e", "code": "c", "result": "r"}})
+        assert {"kicker", "heading", "description", "code", "table", "section-1", "example"} <= self.targets(html)
+
+    def test_web_parts_are_targets(self):
+        html = scene(right={"type": "web", "heading": "h", "text": "t", "field_label": "f", "button": "b"})
+        assert {"heading", "text", "field", "button"} <= self.targets(html)
+
+    def test_left_band_targets(self):
+        html = scene()
+        assert {"folder-current", "title-file"} <= self.targets(html)
+        files = scene(left={"type": "files", "entries": [{"name": "a", "kind": "folder"}, {"name": "b.txt", "kind": "file"}]})
+        assert {"entry-1", "entry-2"} <= self.targets(files)
+
+    def test_the_page_reports_the_geometry_of_its_targets_in_the_dom(self):
+        html = scene()
+        assert "document.fonts.ready" in html and "tag.id='geometry'" in html and "data-target" in html
