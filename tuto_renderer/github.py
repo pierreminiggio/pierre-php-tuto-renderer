@@ -105,7 +105,7 @@ class GitHub:
         return payload["status"], payload.get("conclusion")
 
     def failed_job_log(self, repo: str, run_id: int, lines: int = 25) -> list[str]:
-        """The last lines of the log of the failed job of a run (to say why a voice failed)."""
+        """The lines around the first error of the failed job of a run (or the last ones), to say why a voice failed."""
         response = self._call("GET", f"/repos/{repo}/actions/runs/{run_id}/jobs")
         if response.status != 200:
             raise self._fail("reading the jobs of a workflow run", response)
@@ -123,7 +123,11 @@ class GitHub:
             raise self._fail("reading a job log", response)
         text = response.body.decode("utf-8", errors="replace")
         cleaned = [re.sub(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ", "", line).rstrip()[:300] for line in text.splitlines()]
-        return [line for line in cleaned if line][-lines:]
+        cleaned = [line for line in cleaned if line]
+        errors = [n for n, line in enumerate(cleaned) if "##[error]" in line]
+        if errors:  # the end of a log is only the cleanup: what failed is around the first error
+            return cleaned[max(0, errors[0] - lines):errors[0] + 8]
+        return cleaned[-lines:]
 
     def release_by_tag(self, repo: str, tag: str) -> dict | None:
         response = self._call("GET", f"/repos/{repo}/releases/tags/{tag}")

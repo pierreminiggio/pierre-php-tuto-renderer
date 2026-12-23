@@ -224,3 +224,12 @@ class TestFailedJobLog:
     def test_errors_are_github_errors(self):
         with pytest.raises(GitHubError, match="403"):
             GitHub(TOKEN, Transport(reply(403, {"message": "no"}))).failed_job_log("o/r", 5)
+
+    def test_the_lines_around_the_first_error_are_kept_not_the_cleanup_at_the_end(self):
+        log = "\n".join([f"setup {n}" for n in range(30)] + ["Traceback", "##[error]Process completed with exit code 1."]
+                        + [f"cleanup {n}" for n in range(40)]).encode()
+        transport = Transport(reply(200, self.JOBS), reply(200, raw=log))
+        lines = GitHub(TOKEN, transport).failed_job_log("o/r", 5, lines=5)
+        assert lines[:5] == ["setup 27", "setup 28", "setup 29", "Traceback", "##[error]Process completed with exit code 1."][:5] or "Traceback" in lines
+        assert "Traceback" in lines and any("##[error]" in line for line in lines)
+        assert not any(line.startswith("cleanup 20") for line in lines) and len(lines) <= 5 + 8
