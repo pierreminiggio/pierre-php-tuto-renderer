@@ -13,7 +13,7 @@ SPOKEN_KEYWORD = {"elseif": "else if", "var_dump": "var dump"}
 
 # longest first: "===" before "==" before "="
 SYMBOLS = (
-    ("!==", "strictement différent de"), ("===", "triple égal"), ("!=", "différent de"), ("==", "double égal"),
+    ("!==", "point d'exclamation double égal"), ("===", "triple égal"), ("!=", "point d'exclamation égal"), ("==", "double égal"),
     (">=", "supérieur ou égal"), ("<=", "inférieur ou égal"), ("&&", "et"), ("||", "ou"),
     ("=", "égal"), (">", "supérieur à"), ("<", "inférieur à"), ("$", "dollar "),
 )
@@ -67,5 +67,5 @@ def speak(line: str) -> list[Segment]:
         return []
     last = segments[-1]
     if not _ENDS_A_SENTENCE.search(last[1]):
-        last[1] += "."
+        last[1] += "," if line.rstrip().endswith(",") else "."  # a comma: the voice goes on, the pause is ours
     return [Segment(lang, value) for lang, value in segments]

@@ -116,3 +116,41 @@ def test_the_typing_lasts_a_reasonable_time():
         last[step.middle["type"]] = step.middle
         total += sum(b.delay for b in beats)
     assert 20 < total < 240
+
+
+def narration(step_id):
+    episode, _ = steps()
+    return next(s for s in episode.steps if s.id == step_id).narration
+
+
+def test_the_echo_is_not_introduced_by_an_article():
+    text = " ".join(narration("if-block"))
+    assert "un echo" not in text and 'echo "Tu es majeur"' in text
+
+
+def test_a_run_is_announced_then_the_result_is_said_once_it_is_typed_and_shown():
+    episode, _ = steps()
+    runs = [s for s in episode.steps if s.id.startswith("run-")]
+    assert len(runs) == 3
+    for step in runs:
+        assert len(step.narration) == 2 and step.narration[0].endswith(","), step.id
+        assert step.type_line == 1, step.id
+
+
+def test_var_dump_is_said_on_the_editor_and_the_console_comes_with_the_result():
+    episode, resolved = steps()
+    ids = [s.id for s in episode.steps]
+    said = next(i for i, s in enumerate(episode.steps) if any("var_dump" in line for line in s.narration))
+    assert resolved[said].middle["type"] == "code"
+    assert resolved[said + 1].middle["type"] == "terminal"
+    assert episode.steps[said + 1].narration[0].startswith("on voit bien")
+    assert ids[said + 1] == "boolean-run"
+
+
+def test_the_operators_are_said_one_per_line_so_that_the_pauses_fall_on_the_commas():
+    lines = narration("operators")
+    places = [next(n for n, line in enumerate(lines) if operator in line)
+              for operator in ("plus grand que", "plus petit que", "plus grand ou égal", "plus petit ou égal")]
+    assert len(set(places)) == 4
+    assert all(lines[n].endswith(",") for n in places[:3])
+    assert not any("différent de" in line for line in lines) and any('"!="' in line for line in lines)

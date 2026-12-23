@@ -208,6 +208,30 @@ class TestVideoCommand:
         assert (out / "video" / "episode.mp4").is_file()
         assert "8-conditions" in summary.read_text(encoding="utf-8")
 
+    def test_the_tails_of_the_voices_are_cut_before_the_video_is_built(self, tmp_path):
+        import array
+        out = self.prepare(tmp_path)
+        commands = []
+
+        def runner(argv):
+            commands.append(argv)
+            Path(argv[-1]).write_bytes(b"x")
+            return 0
+
+        def decoder(path):  # 1.5 s of voice, 0.42 s of silence, then a stray syllable of 0.34 s
+            return array.array("h", [1000] * 150 + [0] * 42 + [1000] * 34), 100
+
+        env = {"EPISODE": "8-conditions", "OUT_DIR": str(out)}
+        lines = []
+        code = main(["video"], env, root=tmp_path, runner=runner, ffmpeg="ffmpeg", probe=lambda p: 2.0,
+                    decoder=decoder, out=lines.append)
+        assert code == 0, lines
+        cleaned = out / "audio_clean" / "step-01-intro-l1s1.mp3"
+        assert cleaned.is_file() and any("tail removed" in line for line in lines)
+        assert (out / "audio" / "step-01-intro-l1s1.mp3").read_bytes() == b"mp3"  # the original is untouched
+        clip = next(c for c in commands if str(out / "video" / "clips" / "step-01-intro.mp4") == c[-1])
+        assert str(cleaned) in clip and str(out / "audio" / "step-01-intro-l1s1.mp3") not in clip
+
     def test_missing_files_fail_with_error_lines(self, tmp_path):
         write_episode(tmp_path)
         lines = []

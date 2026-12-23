@@ -31,7 +31,7 @@ The narration is sent as the inline `items` input, so it is visible in the (publ
 **How the text is spoken** (`tuto_renderer/speech.py`): write the narration as it reads, the renderer adapts it for the voice.
 
 - File names: `index.php` is said "index point PHP".
-- Symbols (in the text or between quotes): `>=` supérieur ou égal, `<=` inférieur ou égal, `==` double égal, `===` triple égal, `!=` différent de, `!==` strictement différent de, `=` égal, `>` supérieur à, `<` inférieur à, `&&` et, `||` ou, `$age` dollar age. Parentheses are not read.
+- Symbols (in the text or between quotes): `>=` supérieur ou égal, `<=` inférieur ou égal, `==` double égal, `===` triple égal, `!=` point d'exclamation égal, `!==` point d'exclamation double égal, `=` égal, `>` supérieur à, `<` inférieur à, `&&` et, `||` ou, `$age` dollar age. Parentheses are not read. A line ending with a comma keeps it for the voice, and the video leaves the pause of a comma (0.3 s) before the next line: to make a list be said with its pauses on the commas, write one item per line.
 - Programming keywords (`if`, `else`, `elseif` said "else if", `true`, `false`, `echo`, `var_dump` said "var dump", `bool`, `return`, `function`) are spoken by an **English** voice: the line is cut into segments, one item per segment of the batch (`language: en`, `cfg_weight: 0` to limit the French accent), and the segments are put back together in the video.
 
 Repository secrets to add here (Settings → Secrets and variables → Actions):
@@ -70,7 +70,7 @@ The first episode created in this repository is number **8**: 7 episodes were pu
 A step is one screen plus what is said while it is shown. Optional keys of a step:
 
 - `pointer`: where the mouse goes, an object or a list of `{ "at": <narration line, from 1>, "band": "left|middle|right", "line": <code line> | "target": "<name>" }`. The pointer glides to the target as the narration line starts, and stays there. Targets: `code-<n>` (or `"line": n`), `command-<n>` and `output-<n>` in a console (n-th command), `kicker`, `heading`, `description`, `code`, `table`, `section-<n>`, `example` in a doc, `heading`, `text`, `field`, `button` in a web page, `folder-current`, `title-file`, `entry-<n>` on the left. An unknown name stops the render and lists the available ones.
-- `type_line`: the narration line (from 1) during which the typing happens; by default the last one.
+- `type_line`: the narration line (from 1) during which the typing happens; by default the last one. The lines after it are said once everything is typed and shown (plus 0.5 s): `["Si j'exécute,", "on voit bien le message."]` with `type_line: 1` types the command while the first line is said, then says what happens when the result is on screen.
 - In a band, `"typed": false` makes the screen appear at once instead of being typed.
 
 **Typing.** What is new in the middle band compared with the last screen of the same kind is typed key by key (with keyboard sounds): new lines (Enter, auto-indent), the characters added to a line, a value that is erased then retyped, deleted lines. In a console, the command is typed, Enter is pressed, then the output appears; a console that does not continue the previous one is cleared and typed again. The first step is never typed. The first step defines the three bands; a band left out of a later step keeps its previous state. Step ids are unique (`a-z`, `0-9`, `-`, `_`).
@@ -111,7 +111,7 @@ Rules for contributors and agents are in [AGENTS.md](AGENTS.md): TDD, and every 
 
 The `frames` step renders the final screen of every step (`out/frames`), the screens of the typing (`out/states`, one image per key, rendered by several Chromes at once) and `out/animation.json` (the screens, their timing, the places where the mouse goes, read from the page itself).
 
-Once the voices are there, each step becomes a clip: the segments of the narration one after the other (0.25 s of silence before, 0.45 s after), the typing starting with its narration line, keyboard sounds synthesized (nothing to download) and the mouse pointer drawn over the video. The clips are concatenated into `out/video/episode.mp4` (1920x1080, H.264 + AAC). `out/video/timeline.json` gives the start and duration of every step and the start and end of every line of narration (useful later for subtitles). The video is uploaded as the artifact `video-<episode>`; as for the audio, artifacts of a public repository can be downloaded by any signed-in GitHub user, so untick `upload_video` if you do not want that.
+Once the voices are there, each step becomes a clip: the segments of the narration one after the other (0.25 s of silence before, 0.45 s after), the typing starting with its narration line (the lines after it wait for the end of the typing), keyboard sounds synthesized (nothing to download) and the mouse pointer drawn over the video. The clips are concatenated into `out/video/episode.mp4` (1920x1080, H.264 + AAC). `out/video/timeline.json` gives the start and duration of every step and the start and end of every line of narration (useful later for subtitles). The video is uploaded as the artifact `video-<episode>`; as for the audio, artifacts of a public repository can be downloaded by any signed-in GitHub user, so untick `upload_video` if you do not want that.
 
 Every voice-generator run is deleted as soon as it has finished (success or failure), since its inputs contain the narration. This is why the token needs **Actions: read and write** on `voice-generator`. A run that cannot be deleted is reported as an error in the log: delete it by hand.
 
@@ -119,3 +119,7 @@ Every voice-generator run is deleted as soon as it has finished (success or fail
 
 1. Subtitles (.sbv) from `timeline.json`, title card.
 2. Typing in the web band (the field), a click effect on the pointer.
+
+### Tails of the voices
+
+The voice model sometimes adds something after what it was asked to say: a stray syllable, a long quiet noise (babbling after a lone keyword, a rumble). Before the video is assembled, `tuto_renderer/audio.py` looks at the levels of every segment and, when a silence is followed by something that the text does not explain, cuts the segment after the last real sound (short fade out). The cleaned copies are in `out/audio_clean`, the originals stay in `out/audio`, and the log of the `video` step says which segments were cut (`<segment>: tail removed (4.2 s -> 1.6 s)`). A segment that cannot be analysed is kept as it is.

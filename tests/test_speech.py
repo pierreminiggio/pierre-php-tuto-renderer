@@ -25,7 +25,7 @@ def test_file_names_are_spelled_with_point():
 def test_comparison_symbols_are_read_in_french():
     assert speak('la condition : "$age >= 18"')[-1].text.endswith("dollar age supérieur ou égal 18.")
     text = " ".join(s.text for s in speak('avec "==" ou "===" ou "!=" ou "<=" ou ">"'))
-    for words in ("double égal", "triple égal", "différent de", "inférieur ou égal", "supérieur à"):
+    for words in ("double égal", "triple égal", "point d'exclamation égal", "inférieur ou égal", "supérieur à"):
         assert words in text
     assert "==" not in text and "<" not in text
 
@@ -73,3 +73,15 @@ def test_words_that_contain_a_keyword_are_left_alone():
 def test_no_space_is_left_before_the_punctuation():
     assert speak('la condition "$age >= 18".')[-1].text.endswith("égal 18.")
     assert " ," not in " ".join(s.text for s in speak('avec "==", et "!=", voilà'))
+
+
+def test_not_equal_operators_are_spelled_with_their_characters():
+    assert speak('"!="')[0].text == "point d'exclamation égal."
+    assert speak('"!=="')[0].text == "point d'exclamation double égal."
+    assert "différent" not in " ".join(s.text for s in speak('avec "!=" ou "!=="'))
+
+
+def test_a_line_ending_with_a_comma_keeps_it_so_that_the_voice_continues():
+    assert speak("Si j'exécute,") == [fr("Si j'exécute,")]
+    assert speak('"plus petit que",') == [fr("plus petit que,")]
+    assert speak("Si j'exécute") == [fr("Si j'exécute.")]

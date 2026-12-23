@@ -105,7 +105,7 @@
     {
       "id": "if-block",
       "narration": [
-        "Ensuite j'ouvre des accolades, et à l'intérieur je mets le code qui sera exécuté seulement si la condition est vraie : un echo \"Tu es majeur\"."
+        "Ensuite j'ouvre des accolades, et à l'intérieur je mets le code qui sera exécuté seulement si la condition est vraie : echo \"Tu es majeur\"."
       ],
       "middle": {
         "type": "code",
@@ -135,7 +135,8 @@
     {
       "id": "run-major",
       "narration": [
-        "Si j'exécute, on voit bien le message."
+        "Si j'exécute,",
+        "on voit bien le message."
       ],
       "middle": {
         "type": "terminal",
@@ -150,11 +151,12 @@
       },
       "pointer": [
         {
-          "at": 1,
+          "at": 2,
           "band": "middle",
           "target": "output-1"
         }
-      ]
+      ],
+      "type_line": 1
     },
     {
       "id": "age-15",
@@ -189,7 +191,8 @@
     {
       "id": "run-nothing",
       "narration": [
-        "Et si j'exécute, il ne se passe rien."
+        "Et si j'exécute,",
+        "il ne se passe rien."
       ],
       "middle": {
         "type": "terminal",
@@ -212,7 +215,8 @@
           "band": "middle",
           "target": "command-2"
         }
-      ]
+      ],
+      "type_line": 1
     },
     {
       "id": "else",
@@ -264,7 +268,8 @@
     {
       "id": "run-minor",
       "narration": [
-        "Si j'exécute à nouveau, on voit bien le message \"Tu es mineur\"."
+        "Si j'exécute à nouveau,",
+        "on voit bien le message \"Tu es mineur\"."
       ],
       "middle": {
         "type": "terminal",
@@ -289,11 +294,12 @@
       },
       "pointer": [
         {
-          "at": 1,
+          "at": 2,
           "band": "middle",
           "target": "output-3"
         }
-      ]
+      ],
+      "type_line": 1
     },
     {
       "id": "elseif",
@@ -416,7 +422,10 @@
     {
       "id": "operators",
       "narration": [
-        "Pour comparer, on a les opérateurs \"plus grand que\", \"plus petit que\", \"plus grand ou égal\", \"plus petit ou égal\".",
+        "Pour comparer, on a les opérateurs \"plus grand que\",",
+        "\"plus petit que\",",
+        "\"plus grand ou égal\",",
+        "\"plus petit ou égal\".",
         "Pour tester si deux valeurs sont égales on utilise \"==\", et pour tester si elles sont différentes, \"!=\"."
       ],
       "right": {
@@ -587,7 +596,8 @@
     {
       "id": "boolean",
       "narration": [
-        "Et en fait une comparaison, c'est juste une valeur qui est soit \"true\", soit \"false\"."
+        "Et en fait une comparaison, c'est juste une valeur qui est soit \"true\", soit \"false\".",
+        "Si je fais un var_dump de \"18 >= 18\","
       ],
       "middle": {
         "type": "code",
@@ -617,6 +627,11 @@
       "pointer": [
         {
           "at": 1,
+          "band": "right",
+          "target": "example"
+        },
+        {
+          "at": 2,
           "band": "middle",
           "line": 3
         }
@@ -625,7 +640,7 @@
     {
       "id": "boolean-run",
       "narration": [
-        "Si je fais un var_dump de \"18 >= 18\", on voit bien \"bool(true)\"."
+        "on voit bien \"bool(true)\"."
       ],
       "middle": {
         "type": "terminal",

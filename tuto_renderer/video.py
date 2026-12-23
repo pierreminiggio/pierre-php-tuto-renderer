@@ -21,6 +21,8 @@ from .voice import plan_jobs
 LEAD_SECONDS = 0.25  # silence before the narration of a step
 TAIL_SECONDS = 0.45  # silence after it
 LINE_GAP_SECONDS = 0.15  # between two lines of the narration
+COMMA_GAP_SECONDS = 0.3  # between two lines when the first one ends with a comma: the pause of a comma
+SETTLE_SECONDS = 0.5  # once everything is typed and shown, before the next line says what happens
 PART_GAP_SECONDS = 0.06  # between two segments of a line (French, English...)
 AFTER_TYPING_SECONDS = 0.8  # the screen stays a little after the last key
 MOVE_SECONDS = 0.6  # a move of the pointer
@@ -106,9 +108,9 @@ def _load_animation(episode: Episode, out_dir: Path) -> dict:
     return data
 
 
-def plan_clips(episode: Episode, out_dir: Path, probe: Probe) -> list[Clip]:
+def plan_clips(episode: Episode, out_dir: Path, probe: Probe, audio_dir: Path | None = None) -> list[Clip]:
     animation = _load_animation(episode, out_dir)
-    audio_dir = out_dir / "audio"
+    audio_dir = audio_dir or out_dir / "audio"
     jobs = plan_jobs(episode)
 
     problems: list[str] = []
@@ -128,7 +130,12 @@ def plan_clips(episode: Episode, out_dir: Path, probe: Probe) -> list[Clip]:
         segments: list[Segment] = []
         line_starts: list[float] = []
         cursor = LEAD_SECONDS
+        beats = planned["beats"]
+        typing_seconds = sum(beat["delay"] for beat in beats[1:])
+        type_line = min(max(int(planned.get("type_line") or len(step.narration)), 1), len(step.narration))
         for line in range(1, len(step.narration) + 1):
+            if typing_seconds and line == type_line + 1:  # what happens is said once it is typed and shown
+                cursor = max(cursor, line_starts[type_line - 1] + typing_seconds + SETTLE_SECONDS)
             line_jobs = [j for j in jobs if j.step_index == index and j.line == line]
             line_starts.append(cursor)
             for part, job in enumerate(line_jobs):
@@ -137,15 +144,14 @@ def plan_clips(episode: Episode, out_dir: Path, probe: Probe) -> list[Clip]:
                     raise VideoError(f"step {index} ({step.id}): the audio {job.filename} is empty")
                 segments.append(Segment(audio_dir / job.filename, cursor, seconds))
                 cursor += seconds + (PART_GAP_SECONDS if part < len(line_jobs) - 1 else 0.0)
-            cursor += LINE_GAP_SECONDS
-        narration_end = cursor - LINE_GAP_SECONDS
+            cursor += COMMA_GAP_SECONDS if step.narration[line - 1].rstrip().endswith(",") else LINE_GAP_SECONDS
+        narration_end = cursor - (COMMA_GAP_SECONDS if step.narration[-1].rstrip().endswith(",") else LINE_GAP_SECONDS)
         duration = narration_end + TAIL_SECONDS
 
-        beats = planned["beats"]
         frames = [(0.0, out_dir / beats[0]["frame"])]
         keys: list[tuple[float, str]] = []
         if len(beats) > 1:
-            time = line_starts[min(max(int(planned.get("type_line") or len(line_starts)), 1), len(line_starts)) - 1]
+            time = line_starts[type_line - 1]
             for beat in beats[1:]:
                 time += beat["delay"]
                 frames.append((time, out_dir / beat["frame"]))
@@ -225,7 +231,7 @@ def concat_list(paths: list[Path]) -> str:
     return "".join(_file_line(path) + "\n" for path in paths)
 
 
-def _run(argv: list[str]) -> int:
+def run_ffmpeg(argv: list[str]) -> int:
     try:
         return subprocess.run(argv, check=False, capture_output=True, timeout=FFMPEG_TIMEOUT_SECONDS).returncode
     except subprocess.TimeoutExpired:
@@ -233,13 +239,13 @@ def _run(argv: list[str]) -> int:
 
 
 def build_video(episode: Episode, out_dir: Path, runner: Runner | None = None, probe: Probe | None = None,
-                ffmpeg: str | None = None) -> VideoResult:
+                ffmpeg: str | None = None, audio_dir: Path | None = None) -> VideoResult:
     ffmpeg = ffmpeg or shutil.which("ffmpeg")
     if not ffmpeg:
         raise VideoError("ffmpeg not found: install it (sudo apt-get install ffmpeg)")
-    runner = runner or _run
+    runner = runner or run_ffmpeg
     out_dir = out_dir.resolve()
-    clips = plan_clips(episode, out_dir, probe or ffprobe_seconds)
+    clips = plan_clips(episode, out_dir, probe or ffprobe_seconds, audio_dir)
 
     video_dir = out_dir / "video"
     clips_dir = video_dir / "clips"

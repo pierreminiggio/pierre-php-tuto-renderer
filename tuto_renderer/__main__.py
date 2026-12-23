@@ -6,16 +6,18 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
 import time
 from pathlib import Path
 from typing import Callable, Mapping
 
+from .audio import Decoder, clean_audio, ffmpeg_decoder
 from .episode import Episode, EpisodeError, load_episode
 from .github import GitHub
 from .render import Dumper, RenderError, Runner, render_animation, render_frames
 from .pointer import PointerError
-from .video import Probe, VideoError, build_video
+from .video import Probe, VideoError, build_video, run_ffmpeg
 from .voice import (
     DEFAULT_REF, DEFAULT_VOICE, VoiceError, collect_audio, generate_batch, plan_batches, plan_jobs,
 )
@@ -172,13 +174,20 @@ def _voice_report(env: Mapping[str, str], episode, result, out: Out) -> int:
 
 
 def video(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, ffmpeg: str | None,
-          probe: Probe | None) -> int:
+          probe: Probe | None, decoder: Decoder | None = None) -> int:
     episode = _check(env, root, out)
     if episode is None:
         return 1
     out_dir = Path(env.get("OUT_DIR") or "out")
+    ffmpeg = ffmpeg or shutil.which("ffmpeg")
+    audio_dir = None
+    if ffmpeg and (out_dir / "audio").is_dir():
+        # the voice model sometimes adds a stray syllable or a noise after what it says: cut it
+        audio_dir = out_dir / "audio_clean"
+        clean_audio(episode, out_dir / "audio", audio_dir, decoder=decoder or ffmpeg_decoder(ffmpeg),
+                    runner=runner or run_ffmpeg, ffmpeg=ffmpeg, log=out)
     try:
-        result = build_video(episode, out_dir, runner=runner, probe=probe, ffmpeg=ffmpeg)
+        result = build_video(episode, out_dir, runner=runner, probe=probe, ffmpeg=ffmpeg, audio_dir=audio_dir)
     except VideoError as error:
         return _error(error.problems, out)
     minutes, seconds = divmod(round(result.total_seconds), 60)
@@ -191,7 +200,8 @@ def video(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, f
 def main(argv: list[str], env: Mapping[str, str], root: Path | None = None, runner: Runner | None = None,
          chrome: str | None = None, out: Out = print, github: GitHub | None = None,
          sleep: Callable[[float], None] | None = None, clock: Callable[[], float] | None = None,
-         ffmpeg: str | None = None, probe: Probe | None = None, dumper: Dumper | None = None) -> int:
+         ffmpeg: str | None = None, probe: Probe | None = None, dumper: Dumper | None = None,
+         decoder: Decoder | None = None) -> int:
     root = root or Path.cwd()
     if len(argv) != 1 or argv[0] not in ("validate", "plan", "frames", "voice", "collect", "video"):
         out("usage: python -m tuto_renderer validate|plan|frames|voice|collect|video")
@@ -205,7 +215,7 @@ def main(argv: list[str], env: Mapping[str, str], root: Path | None = None, runn
     if argv[0] == "collect":
         return collect(env, root, out, github)
     if argv[0] == "video":
-        return video(env, root, out, runner, ffmpeg, probe)
+        return video(env, root, out, runner, ffmpeg, probe, decoder)
     return frames(env, root, out, runner, chrome, dumper)
 
 

@@ -7,8 +7,8 @@ import pytest
 
 from tuto_renderer.episode import Episode, Step
 from tuto_renderer.video import (
-    AFTER_TYPING_SECONDS, LEAD_SECONDS, LINE_GAP_SECONDS, MOVE_SECONDS, PART_GAP_SECONDS, START_POSITION,
-    TAIL_SECONDS, VideoError, build_video, clip_argv, concat_list, ffprobe_seconds, frames_list,
+    AFTER_TYPING_SECONDS, COMMA_GAP_SECONDS, LEAD_SECONDS, LINE_GAP_SECONDS, MOVE_SECONDS, PART_GAP_SECONDS, START_POSITION,
+    SETTLE_SECONDS, TAIL_SECONDS, VideoError, build_video, clip_argv, concat_list, ffprobe_seconds, frames_list,
     plan_clips, pointer_expression,
 )
 
@@ -57,8 +57,8 @@ def make_inputs(tmp_path: Path, skip: tuple[str, ...] = (), animation=ANIMATION)
     return out
 
 
-def plan(out, seconds=2.0):
-    return plan_clips(episode(), out, probe=lambda path: seconds)
+def plan(out, seconds=2.0, **options):
+    return plan_clips(episode(), out, probe=lambda path: seconds, **options)
 
 
 class TestPlan:
@@ -90,6 +90,37 @@ class TestPlan:
         clip = plan(make_inputs(tmp_path, animation=animation), seconds=0.5)[1]
         assert clip.duration == pytest.approx(clip.line_starts[1] + 9.1 + AFTER_TYPING_SECONDS)
 
+    def test_the_line_after_the_typing_line_waits_until_everything_is_typed_and_shown(self, tmp_path):
+        animation = json.loads(json.dumps(ANIMATION))
+        animation["steps"][1]["type_line"] = 1
+        clip = plan(make_inputs(tmp_path, animation=animation), seconds=0.1)[1]
+        typing_end = clip.line_starts[0] + 0.5 + 0.1
+        assert clip.line_starts[1] == pytest.approx(typing_end + SETTLE_SECONDS)
+        assert clip.segments[-1].start == pytest.approx(clip.line_starts[1])
+        assert clip.frames[1][0] == pytest.approx(clip.line_starts[0] + 0.5)  # typing starts with its line
+
+    def test_a_line_that_is_already_long_enough_does_not_wait_more(self, tmp_path):
+        animation = json.loads(json.dumps(ANIMATION))
+        animation["steps"][1]["type_line"] = 1
+        clip = plan(make_inputs(tmp_path, animation=animation), seconds=2.0)[1]
+        assert clip.line_starts[1] == pytest.approx(LEAD_SECONDS + 6 + 2 * PART_GAP_SECONDS + LINE_GAP_SECONDS)
+
+    def test_a_line_ending_with_a_comma_is_followed_by_a_comma_pause(self, tmp_path):
+        steps = (Step("x", ["Si j'exécute,", "ça marche.", "Voilà."], None, None, None),)
+        animation = {"episode": "8-conditions", "steps": [{"id": "x", "index": 1, "type_line": 3, "pointer": [],
+                     "beats": [{"delay": 0.0, "frame": "frames/step-01-x.png", "sound": None}]}]}
+        out = tmp_path / "out"
+        (out / "audio").mkdir(parents=True)
+        (out / "frames").mkdir()
+        (out / "animation.json").write_text(json.dumps(animation), encoding="utf-8")
+        (out / "frames" / "step-01-x.png").write_bytes(b"png")
+        for line in (1, 2, 3):
+            (out / "audio" / f"step-01-x-l{line}s1.mp3").write_bytes(b"mp3")
+        clip = plan_clips(Episode(number=8, slug="conditions", title="t", title_file="t.txt", steps=steps), out,
+                          probe=lambda path: 1.0)[0]
+        assert clip.line_starts == pytest.approx([LEAD_SECONDS, LEAD_SECONDS + 1 + COMMA_GAP_SECONDS,
+                                                  LEAD_SECONDS + 2 + COMMA_GAP_SECONDS + LINE_GAP_SECONDS])
+
     def test_the_pointer_moves_when_its_line_starts_and_arrives_later(self, tmp_path):
         clips = plan(make_inputs(tmp_path))
         clip = clips[1]
@@ -99,6 +130,15 @@ class TestPlan:
         assert first.t1 - first.t0 == pytest.approx(MOVE_SECONDS)
         assert second.t0 == pytest.approx(clip.line_starts[1] - 0.15) and (second.x, second.y) == (1500, 700)
         assert clips[2].origin == (1500, 700)  # the mouse stays where it was
+
+    def test_the_audio_can_come_from_another_folder(self, tmp_path):
+        out = make_inputs(tmp_path)
+        other = out / "audio_clean"
+        other.mkdir()
+        for name in AUDIO:
+            (other / f"{name}.mp3").write_bytes(b"clean")
+        clip = plan(out, audio_dir=other)[0]
+        assert clip.segments[0].path == other / "step-01-intro-l1s1.mp3"
 
     def test_every_missing_file_is_listed_at_once(self, tmp_path):
         out = make_inputs(tmp_path, skip=("step-02-type-l1s2.mp3", "states/step-02-type/001.png"))
