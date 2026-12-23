@@ -4,7 +4,7 @@ Renders an episode of the "Apprendre PHP" tutorial series from data: the visuals
 
 ```
 episodes/<number>-<slug>/episode.json ─┬─► scenes (HTML + CSS) ─► headless Chrome ─► out/frames/step-XX-<id>.png
-                                       └─► narration ─► voice-generator (1 run per step) ─► out/audio/step-XX-<id>.mp3
+                                       └─► narration ─► voice-generator (1 run per 10 segments) ─► out/audio/step-XX-<id>.mp3
 ```
 
 ## Running it
@@ -25,16 +25,14 @@ The workflow validates the name and the episode first (every problem is listed a
 The workflow has three jobs:
 
 1. **Frames and animation**: validates the episode, renders the screens (and the typing) and lists the voice segments.
-2. **Voice `<segment>`**: one job per segment of the narration (a matrix, `fail-fast: false`, all started at once). Each job dispatches one run of the `generate.yml` workflow of [`pierreminiggio/voice-generator`](https://github.com/pierreminiggio/voice-generator) through the GitHub API, waits for it (timeout 2 h 30), checks that the audio is in the release of the **private** repository of voice-generator, then **deletes the run**. **If one voice fails, open the workflow run and click "Re-run failed jobs"**: only the failed segments are generated again, then the video job runs.
-3. **Episode video**: downloads the frames, downloads the audio from the private releases to `out/audio/step-XX-<id>-l<line>s<part>.mp3` (and `out/audio/manifest.json`), **deletes the releases and their tags**, then assembles the video.
-
-The narration of a step is sent as the inline `text` input, so it is visible in the (public) inputs of the voice-generator run. Every line of the narration becomes a sentence.
+2. **Voices `<batch>`**: one job per batch of 10 segments of the narration (a matrix, `fail-fast: false`, all started at once), so a run of voice-generator and a runner are used per 10 voices, not per voice. Each job dispatches one run of the `generate-batch.yml` workflow of [`pierreminiggio/voice-generator`](https://github.com/pierreminiggio/voice-generator) through the GitHub API, waits for it (timeout 2 h 30), then reads the release of the **private** repository of voice-generator: the audio of every item and its `report.json`. The errors of the items that failed are printed in the log of the job (`  <segment>: <error>`), then **the run is deleted**. **If a batch fails, open the workflow run and click "Re-run failed jobs"**: the whole batch (10 voices at most) is generated again, then the video job runs.
+The narration is sent as the inline `items` input, so it is visible in the (public) inputs of the voice-generator run. Every line of the narration becomes a sentence.
 
 **How the text is spoken** (`tuto_renderer/speech.py`): write the narration as it reads, the renderer adapts it for the voice.
 
 - File names: `index.php` is said "index point PHP".
 - Symbols (in the text or between quotes): `>=` supérieur ou égal, `<=` inférieur ou égal, `==` double égal, `===` triple égal, `!=` différent de, `!==` strictement différent de, `=` égal, `>` supérieur à, `<` inférieur à, `&&` et, `||` ou, `$age` dollar age. Parentheses are not read.
-- Programming keywords (`if`, `else`, `elseif` said "else if", `true`, `false`, `echo`, `var_dump` said "var dump", `bool`, `return`, `function`) are spoken by an **English** voice: the line is cut into segments, one voice-generator run per segment (`language: en`, `cfg_weight: 0` to limit the French accent), and the segments are put back together in the video.
+- Programming keywords (`if`, `else`, `elseif` said "else if", `true`, `false`, `echo`, `var_dump` said "var dump", `bool`, `return`, `function`) are spoken by an **English** voice: the line is cut into segments, one item per segment of the batch (`language: en`, `cfg_weight: 0` to limit the French accent), and the segments are put back together in the video.
 
 Repository secrets to add here (Settings → Secrets and variables → Actions):
 

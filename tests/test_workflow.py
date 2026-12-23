@@ -76,22 +76,22 @@ def test_the_work_is_split_in_three_jobs():
     assert jobs()["video"]["needs"] == ["prepare", "voice"]
 
 
-def test_each_voice_is_its_own_job_that_can_be_re_run_alone():
+def test_each_batch_of_voices_is_its_own_job_that_can_be_re_run_alone():
     voice = jobs()["voice"]
     assert voice["if"] == "inputs.voice"
     assert voice["strategy"]["fail-fast"] is False
-    assert voice["strategy"]["matrix"] == {"segment": "${{ fromJSON(needs.prepare.outputs.segments) }}"}
-    assert "${{ matrix.segment }}" in voice["name"]
-    assert jobs()["prepare"]["outputs"] == {"segments": "${{ steps.plan.outputs.segments }}"}
+    assert voice["strategy"]["matrix"] == {"batch": "${{ fromJSON(needs.prepare.outputs.batches) }}"}
+    assert "${{ matrix.batch }}" in voice["name"]
+    assert jobs()["prepare"]["outputs"] == {"batches": "${{ steps.plan.outputs.batches }}"}
     plan = next(s for s in jobs()["prepare"]["steps"] if s.get("id") == "plan")
     assert plan["run"].strip() == "python -m tuto_renderer plan" and "if" not in plan
 
 
-def test_the_voice_job_gets_its_secrets_and_its_segment_through_env():
+def test_the_voice_job_gets_its_secrets_and_its_batch_through_env():
     step = next(s for s in jobs()["voice"]["steps"] if s.get("run", "").strip() == "python -m tuto_renderer voice")
     assert step["env"]["GH_TOKEN"] == "${{ secrets.VOICE_GENERATOR_TOKEN }}"
     assert step["env"]["VOICE_CLONER_REPO"] == "${{ secrets.VOICE_CLONER_REPO }}"
-    assert step["env"]["SEGMENT"] == "${{ matrix.segment }}"
+    assert step["env"]["BATCH"] == "${{ matrix.batch }}"
     assert step["env"]["EPISODE"] == "${{ inputs.episode }}"
 
 

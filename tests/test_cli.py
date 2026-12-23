@@ -92,11 +92,12 @@ def test_frames_with_a_relative_out_dir_like_the_workflow(monkeypatch, tmp_path)
 
 
 class TestVoiceCommand:
-    ENV = {"EPISODE": "8-conditions", "GH_TOKEN": "tok", "VOICE_CLONER_REPO": "owner/private-repo"}
+    ENV = {"EPISODE": "8-conditions", "GH_TOKEN": "tok", "VOICE_CLONER_REPO": "owner/private-repo",
+           "BATCH": "8-conditions-batch-01"}
 
-    def fake_github(self):
-        from tests.test_voice import FakeGitHub
-        return FakeGitHub()
+    def github(self, **kwargs):
+        from tests.test_voice_batches import Fake
+        return Fake(**kwargs)
 
     def test_missing_settings(self, tmp_path):
         write_episode(tmp_path)
@@ -109,47 +110,75 @@ class TestVoiceCommand:
     def test_the_private_repository_name_is_masked_first(self, tmp_path):
         write_episode(tmp_path)
         lines = []
-        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
-        main(["voice"], env, root=tmp_path, github=self.fake_github(), sleep=lambda s: None, out=lines.append)
+        main(["voice"], self.ENV, root=tmp_path, github=self.github(), sleep=lambda s: None, out=lines.append)
         assert lines[0] == "::add-mask::owner/private-repo"
         assert all("owner/private-repo" not in line for line in lines[1:])
 
-    def test_voice_writes_the_audio_and_a_summary(self, tmp_path):
+    def test_voice_generates_its_batch_in_one_run_and_leaves_the_audio_in_the_private_release(self, tmp_path):
         write_episode(tmp_path)
-        summary = tmp_path / "summary.md"
-        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out"), "GITHUB_STEP_SUMMARY": str(summary)}
+        github = self.github()
         lines = []
-        code = main(["voice"], env, root=tmp_path, github=self.fake_github(), sleep=lambda s: None, out=lines.append)
+        code = main(["voice"], self.ENV, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append)
         assert code == 0, lines
-        assert (tmp_path / "out" / "audio" / "step-01-intro-l1s1.mp3").is_file()
-        assert "1 audio file" in summary.read_text(encoding="utf-8")
+        assert [c for c in github.calls if c[0] == "dispatch"] == [("dispatch", "8-conditions-batch-01",
+                                                                    "pierreminiggio/voice-generator",
+                                                                    "generate-batch.yml", "main")]
+        assert any("1/1 audio ready" in line for line in lines)
+        assert len(github.releases) == 1
 
-    def test_a_failed_step_fails_the_command(self, tmp_path):
-        from tests.test_voice import FakeGitHub
+    def test_the_voice_and_the_ref_can_be_chosen(self, tmp_path):
         write_episode(tmp_path)
-        github = FakeGitHub(states={"8-01-intro-l1s1": [("completed", "failure")]})
+        github = self.github()
+        env = {**self.ENV, "VOICE_NAME": "paul", "VOICE_GENERATOR_REF": "dev"}
+        assert main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lambda m: None) == 0
+        assert github.inputs["8-conditions-batch-01"]["voice"] == "paul"
+        assert ("dispatch", "8-conditions-batch-01", "pierreminiggio/voice-generator", "generate-batch.yml",
+                "dev") in github.calls
+
+    def test_without_a_batch_nothing_is_dispatched(self, tmp_path):
+        write_episode(tmp_path)
+        github = self.github()
         lines = []
-        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
-        code = main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append)
+        env = {k: v for k, v in self.ENV.items() if k != "BATCH"}
+        assert main(["voice"], env, root=tmp_path, github=github, out=lines.append) == 1
+        assert github.calls == [] and any(line.startswith("::error::") and "BATCH" in line for line in lines)
+
+    def test_an_unknown_batch_is_refused_before_anything_is_dispatched(self, tmp_path):
+        write_episode(tmp_path)
+        github = self.github()
+        lines = []
+        env = {**self.ENV, "BATCH": "8-conditions-batch-99"}
+        assert main(["voice"], env, root=tmp_path, github=github, out=lines.append) == 1
+        assert github.calls == [] and any(line.startswith("::error::") for line in lines)
+
+    def test_a_failed_batch_fails_the_command(self, tmp_path):
+        write_episode(tmp_path)
+        github = self.github(states={"8-conditions-batch-01": [("completed", "failure")]})
+        lines = []
+        code = main(["voice"], self.ENV, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append)
         assert code == 1
-        assert any(line.startswith("::error::") and "intro" in line for line in lines)
+        assert any(line.startswith("::error::") and "failure" in line for line in lines)
+
+    def test_a_failed_item_is_shown_in_the_log_and_fails_the_command(self, tmp_path):
+        write_episode(tmp_path)
+        github = self.github(failing=["8-01-intro-l1s1"])
+        lines = []
+        code = main(["voice"], self.ENV, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append)
+        assert code == 1
+        assert "  8-01-intro-l1s1: RuntimeError: boom" in lines
+        assert any(line.startswith("::error::") and "8-01-intro-l1s1" in line for line in lines)
 
     def test_a_failing_dispatch_is_an_error_line(self, tmp_path):
-        from tests.test_voice import FakeGitHub
         write_episode(tmp_path)
-        github = FakeGitHub(fail_dispatch="8-01-intro-l1s1")
+        github = self.github(fail_dispatch="8-conditions-batch-01")
         lines = []
-        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
-        assert main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append) == 1
+        assert main(["voice"], self.ENV, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append) == 1
         assert any(line.startswith("::error::") for line in lines)
 
-
     def test_a_run_that_cannot_be_deleted_fails_the_command(self, tmp_path):
-        from tests.test_voice import FakeGitHub
         write_episode(tmp_path)
         lines = []
-        env = {**self.ENV, "OUT_DIR": str(tmp_path / "out")}
-        code = main(["voice"], env, root=tmp_path, github=FakeGitHub(fail_delete_run=True),
+        code = main(["voice"], self.ENV, root=tmp_path, github=self.github(fail_delete_run=True),
                     sleep=lambda s: None, out=lines.append)
         assert code == 1
         assert any("run 1000" in line and "could not be deleted" in line for line in lines)
@@ -195,15 +224,15 @@ def fake_runner_any(argv):
 
 
 class TestPlanCommand:
-    def test_the_segments_are_written_as_a_json_matrix_output(self, tmp_path):
+    def test_the_batches_are_written_as_a_json_matrix_output(self, tmp_path):
         write_episode(tmp_path)
         output = tmp_path / "output.txt"
         lines = []
         code = main(["plan"], {"EPISODE": "8-conditions", "GITHUB_OUTPUT": str(output)}, root=tmp_path, out=lines.append)
         assert code == 0, lines
         text = output.read_text(encoding="utf-8")
-        assert text.startswith("segments=") and json.loads(text.split("=", 1)[1]) == ["8-01-intro-l1s1"]
-        assert any("1 voice segment" in line for line in lines)
+        assert text.startswith("batches=") and json.loads(text.split("=", 1)[1]) == ["8-conditions-batch-01"]
+        assert any("1 voice segment" in line and "1 batch" in line for line in lines)
 
     def test_without_an_output_file_the_list_is_only_printed(self, tmp_path):
         write_episode(tmp_path)
@@ -220,54 +249,38 @@ class TestPlanCommand:
         folder.mkdir(parents=True)
         steps = [{"id": f"s{n}", "narration": ["a"], **({"left": {"type": "tutorials"}, "middle": {
             "type": "code", "tabs": ["a.php"], "active_tab": "a.php", "lines": ["<?php"]}, "right": {
-            "type": "doc", "heading": "if"}} if n == 0 else {})} for n in range(257)]
+            "type": "doc", "heading": "if"}} if n == 0 else {})} for n in range(2571)]
         (folder / "episode.json").write_text(json.dumps({"number": 8, "slug": "many", "title": "t",
                                                          "title_file": "t.txt", "steps": steps}), encoding="utf-8")
         lines = []
         assert main(["plan"], {"EPISODE": "8-many"}, root=tmp_path, out=lines.append) == 1
         assert any("256" in line for line in lines)
 
+    def test_ten_segments_make_a_batch(self, tmp_path):
+        folder = tmp_path / "episodes" / "8-many"
+        folder.mkdir(parents=True)
+        steps = [{"id": f"s{n}", "narration": ["a"], **({"left": {"type": "tutorials"}, "middle": {
+            "type": "code", "tabs": ["a.php"], "active_tab": "a.php", "lines": ["<?php"]}, "right": {
+            "type": "doc", "heading": "if"}} if n == 0 else {})} for n in range(25)]
+        (folder / "episode.json").write_text(json.dumps({"number": 8, "slug": "many", "title": "t",
+                                                         "title_file": "t.txt", "steps": steps}), encoding="utf-8")
+        output = tmp_path / "output.txt"
+        assert main(["plan"], {"EPISODE": "8-many", "GITHUB_OUTPUT": str(output)}, root=tmp_path, out=lambda m: None) == 0
+        assert json.loads(output.read_text(encoding="utf-8").split("=", 1)[1]) == [
+            "8-many-batch-01", "8-many-batch-02", "8-many-batch-03"]
 
-class TestSingleSegmentAndCollect:
+
+class TestCollectCommand:
     ENV = {"EPISODE": "8-conditions", "GH_TOKEN": "tok", "VOICE_CLONER_REPO": "owner/private-repo"}
 
     def github(self):
-        from tests.test_voice_segments import Fake
+        from tests.test_voice_batches import Fake
         return Fake()
 
-    def test_voice_with_a_segment_generates_only_that_one(self, tmp_path):
-        write_episode(tmp_path)
-        github = self.github()
-        lines = []
-        env = {**self.ENV, "SEGMENT": "8-01-intro-l1s1", "OUT_DIR": str(tmp_path / "out")}
-        code = main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append)
-        assert code == 0, lines
-        assert lines[0] == "::add-mask::owner/private-repo"
-        assert [c for c in github.calls if c[0] == "dispatch"] == [("dispatch", "8-01-intro-l1s1",
-                                                                    "pierreminiggio/voice-generator", "generate.yml", "main")]
-        assert not (tmp_path / "out" / "audio").exists()
-
-    def test_an_unknown_segment_is_refused_before_anything_is_dispatched(self, tmp_path):
-        write_episode(tmp_path)
-        github = self.github()
-        lines = []
-        env = {**self.ENV, "SEGMENT": "8-99-nope-l1s1"}
-        assert main(["voice"], env, root=tmp_path, github=github, out=lines.append) == 1
-        assert github.calls == [] and any(line.startswith("::error::") for line in lines)
-
-    def test_a_failing_segment_is_an_error_line(self, tmp_path):
-        from tests.test_voice_segments import Fake
-        write_episode(tmp_path)
-        github = Fake(states={"8-01-intro-l1s1": [("completed", "failure")]})
-        lines = []
-        env = {**self.ENV, "SEGMENT": "8-01-intro-l1s1"}
-        assert main(["voice"], env, root=tmp_path, github=github, sleep=lambda s: None, out=lines.append) == 1
-        assert any(line.startswith("::error::") and "failure" in line for line in lines)
-
     def test_collect_downloads_the_audio_and_summarizes(self, tmp_path):
-        from tests.test_voice_segments import Fake
+        from tests.test_voice_batches import Fake
         write_episode(tmp_path)
-        github = Fake(existing=[("8-01-intro-l1s1", 2000)])
+        github = Fake(existing=[("8-conditions-batch-01", 2000, ["8-01-intro-l1s1"])])
         summary = tmp_path / "summary.md"
         env = {**self.ENV, "OUT_DIR": str(tmp_path / "out"), "GITHUB_STEP_SUMMARY": str(summary)}
         lines = []

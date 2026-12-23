@@ -17,7 +17,7 @@ from .render import Dumper, RenderError, Runner, render_animation, render_frames
 from .pointer import PointerError
 from .video import Probe, VideoError, build_video
 from .voice import (
-    DEFAULT_REF, DEFAULT_VOICE, VoiceError, collect_audio, generate_segment, generate_voices, plan_jobs,
+    DEFAULT_REF, DEFAULT_VOICE, VoiceError, collect_audio, generate_batch, plan_batches, plan_jobs,
 )
 
 MAX_MATRIX_JOBS = 256  # the limit of a GitHub Actions matrix
@@ -101,23 +101,24 @@ def _voice_context(env: Mapping[str, str], root: Path, out: Out, github: GitHub 
 
 
 def plan(env: Mapping[str, str], root: Path, out: Out) -> int:
-    """The segments to voice, as the JSON matrix of the voice jobs (GITHUB_OUTPUT: segments=[...])."""
+    """The batches of voices, as the JSON matrix of the voice jobs (GITHUB_OUTPUT: batches=[...])."""
     episode = _check(env, root, out)
     if episode is None:
         return 1
-    stems = [job.stem for job in plan_jobs(episode)]
-    if len(stems) > MAX_MATRIX_JOBS:
-        return _error([f"{len(stems)} voice segments: a matrix is limited to {MAX_MATRIX_JOBS} jobs"], out)
+    batches = plan_batches(episode)
+    if len(batches) > MAX_MATRIX_JOBS:
+        return _error([f"{len(batches)} voice batches: a matrix is limited to {MAX_MATRIX_JOBS} jobs"], out)
     target = env.get("GITHUB_OUTPUT")
     if target:
         with open(target, "a", encoding="utf-8") as handle:
-            handle.write(f"segments={json.dumps(stems)}\n")
-    out(f"{_plural(len(stems), 'voice segment')}")
+            handle.write(f"batches={json.dumps([batch.name for batch in batches])}\n")
+    out(f"{_plural(len(plan_jobs(episode)), 'voice segment')} in {_plural(len(batches), 'batch')}")
     return 0
 
 
 def voice(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
           sleep: Callable[[float], None] | None, clock: Callable[[], float] | None) -> int:
+    """One job of the workflow = one batch of voices, so that it can be re-run alone."""
     context = _voice_context(env, root, out, github)
     if context is None:
         return 1
@@ -129,23 +130,17 @@ def voice(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
         options["clock"] = clock
     settings = {"voice": env.get("VOICE_NAME") or DEFAULT_VOICE, "ref": env.get("VOICE_GENERATOR_REF") or DEFAULT_REF}
 
-    segment = (env.get("SEGMENT") or "").strip()
-    if segment:  # one job of the workflow = one segment, so that it can be re-run alone
-        job = next((j for j in plan_jobs(episode) if j.stem == segment), None)
-        if job is None:
-            return _error([f"SEGMENT '{segment}' is not a segment of {episode.name}"], out)
-        try:
-            generate_segment(job, client, private_repo, log=out, **settings, **options)
-        except VoiceError as error:
-            return _error([str(error)], out)
-        return 0
-
+    name = (env.get("BATCH") or "").strip()
+    if not name:
+        return _error(["BATCH is not set: give the name of a batch of voices, e.g. 8-conditions-batch-01"], out)
+    batch = next((b for b in plan_batches(episode) if b.name == name), None)
+    if batch is None:
+        return _error([f"BATCH '{name}' is not a batch of {episode.name}"], out)
     try:
-        result = generate_voices(episode, client, private_repo, Path(env.get("OUT_DIR") or "out"), log=out,
-                                 **settings, **options)
+        generate_batch(batch, client, private_repo, log=out, **settings, **options)
     except VoiceError as error:
         return _error([str(error)], out)
-    return _voice_report(env, episode, result, out)
+    return 0
 
 
 def collect(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None) -> int:

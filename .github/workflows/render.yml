@@ -10,7 +10,7 @@ on:
         required: true
         type: string
       voice:
-        description: "Generate the voices (one job per segment of the narration, run in parallel: a failed one can be re-run alone)"
+        description: "Generate the voices (one job per batch of 10 segments of the narration, run in parallel: a failed one can be re-run alone)"
         required: false
         default: true
         type: boolean
@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     outputs:
-      segments: ${{ steps.plan.outputs.segments }}
+      batches: ${{ steps.plan.outputs.batches }}
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
           EPISODE: ${{ inputs.episode }}
         run: python -m tuto_renderer validate
 
-      - name: List the voice segments
+      - name: List the voice batches
         id: plan
         env:
           EPISODE: ${{ inputs.episode }}
@@ -74,7 +74,7 @@ jobs:
           if-no-files-found: error
 
   voice:
-    name: Voice ${{ matrix.segment }}
+    name: Voices ${{ matrix.batch }}
     needs: prepare
     if: inputs.voice
     runs-on: ubuntu-latest
@@ -82,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        segment: ${{ fromJSON(needs.prepare.outputs.segments) }}
+        batch: ${{ fromJSON(needs.prepare.outputs.batches) }}
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
@@ -94,10 +94,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Generate this voice
+      - name: Generate this batch of voices
         env:
           EPISODE: ${{ inputs.episode }}
-          SEGMENT: ${{ matrix.segment }}
+          BATCH: ${{ matrix.batch }}
           GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
           VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
         run: python -m tuto_renderer voice
