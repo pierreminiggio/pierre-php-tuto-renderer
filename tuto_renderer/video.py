@@ -108,9 +108,9 @@ def _load_animation(episode: Episode, out_dir: Path) -> dict:
     return data
 
 
-def plan_clips(episode: Episode, out_dir: Path, probe: Probe, audio_dir: Path | None = None) -> list[Clip]:
+def plan_clips(episode: Episode, out_dir: Path, probe: Probe) -> list[Clip]:
     animation = _load_animation(episode, out_dir)
-    audio_dir = audio_dir or out_dir / "audio"
+    audio_dir = out_dir / "audio"
     jobs = plan_jobs(episode)
 
     problems: list[str] = []
@@ -239,13 +239,13 @@ def run_ffmpeg(argv: list[str]) -> int:
 
 
 def build_video(episode: Episode, out_dir: Path, runner: Runner | None = None, probe: Probe | None = None,
-                ffmpeg: str | None = None, audio_dir: Path | None = None) -> VideoResult:
+                ffmpeg: str | None = None) -> VideoResult:
     ffmpeg = ffmpeg or shutil.which("ffmpeg")
     if not ffmpeg:
         raise VideoError("ffmpeg not found: install it (sudo apt-get install ffmpeg)")
     runner = runner or run_ffmpeg
     out_dir = out_dir.resolve()
-    clips = plan_clips(episode, out_dir, probe or ffprobe_seconds, audio_dir)
+    clips = plan_clips(episode, out_dir, probe or ffprobe_seconds)
 
     video_dir = out_dir / "video"
     clips_dir = video_dir / "clips"

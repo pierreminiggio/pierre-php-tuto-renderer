@@ -10,12 +10,17 @@ on:
         required: true
         type: string
       voice:
-        description: "Generate the voices (one job per batch of 10 segments of the narration, run in parallel: a failed one can be re-run alone)"
+        description: "Generate the voices that are not in the voice cache yet (one job per batch of 10 segments, run in parallel: a failed one can be re-run alone)"
         required: false
         default: true
         type: boolean
-      upload_audio:
-        description: "Upload the audio as an artifact. Only for a PRIVATE repository: artifacts of a public one can be downloaded by any signed-in GitHub user"
+      regenerate:
+        description: "Voices to generate again even if they are cached (segment names from the review page, separated by commas, spaces or new lines)"
+        required: false
+        default: ""
+        type: string
+      approve:
+        description: "Approve every other pending voice of this episode (those you listened to and did not list in regenerate)"
         required: false
         default: false
         type: boolean
@@ -51,10 +56,15 @@ jobs:
           EPISODE: ${{ inputs.episode }}
         run: python -m tuto_renderer validate
 
-      - name: List the voice batches
+      - name: List the voices to generate (the rest comes from the cache)
         id: plan
         env:
           EPISODE: ${{ inputs.episode }}
+          VOICE: ${{ inputs.voice }}
+          REGENERATE: ${{ inputs.regenerate }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
+          VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
         run: python -m tuto_renderer plan
 
       - name: Render the frames and the animation
@@ -74,9 +84,9 @@ jobs:
           if-no-files-found: error
 
   voice:
-    name: Voices ${{ matrix.batch }}
+    name: Voices ${{ matrix.batch.name }}
     needs: prepare
-    if: inputs.voice
+    if: ${{ inputs.voice && needs.prepare.outputs.batches != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 170
     strategy:
@@ -97,15 +107,48 @@ jobs:
       - name: Generate this batch of voices
         env:
           EPISODE: ${{ inputs.episode }}
-          BATCH: ${{ matrix.batch }}
+          BATCH: ${{ toJSON(matrix.batch) }}
           GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
           VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
         run: python -m tuto_renderer voice
 
+  store:
+    name: Voice cache and review
+    needs: [prepare, voice]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      pending: ${{ steps.store.outputs.pending }}
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg (to warn about stray sounds at the end of a voice)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Put the new voices in the cache and prepare the review
+        id: store
+        env:
+          EPISODE: ${{ inputs.episode }}
+          BATCHES: ${{ needs.prepare.outputs.batches }}
+          REGENERATE: ${{ inputs.regenerate }}
+          APPROVE: ${{ inputs.approve }}
+          GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
+          VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
+        run: python -m tuto_renderer store
+
   video:
     name: Episode video
-    needs: [prepare, voice]
-    if: inputs.voice
+    needs: [prepare, store]
+    if: ${{ !failure() && !cancelled() && needs.store.outputs.pending == '0' }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -125,21 +168,13 @@ jobs:
           name: frames-${{ inputs.episode }}
           path: out
 
-      - name: Collect the voices
+      - name: Fetch the approved voices from the cache
         env:
           EPISODE: ${{ inputs.episode }}
           OUT_DIR: out
           GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
           VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
-        run: python -m tuto_renderer collect
-
-      - name: Upload the audio
-        if: inputs.upload_audio
-        uses: actions/upload-artifact@v4
-        with:
-          name: audio-${{ inputs.episode }}
-          path: out/audio
-          if-no-files-found: error
+        run: python -m tuto_renderer fetch
 
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg

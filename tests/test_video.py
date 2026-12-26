@@ -131,15 +131,6 @@ class TestPlan:
         assert second.t0 == pytest.approx(clip.line_starts[1] - 0.15) and (second.x, second.y) == (1500, 700)
         assert clips[2].origin == (1500, 700)  # the mouse stays where it was
 
-    def test_the_audio_can_come_from_another_folder(self, tmp_path):
-        out = make_inputs(tmp_path)
-        other = out / "audio_clean"
-        other.mkdir()
-        for name in AUDIO:
-            (other / f"{name}.mp3").write_bytes(b"clean")
-        clip = plan(out, audio_dir=other)[0]
-        assert clip.segments[0].path == other / "step-01-intro-l1s1.mp3"
-
     def test_every_missing_file_is_listed_at_once(self, tmp_path):
         out = make_inputs(tmp_path, skip=("step-02-type-l1s2.mp3", "states/step-02-type/001.png"))
         with pytest.raises(VideoError) as error:

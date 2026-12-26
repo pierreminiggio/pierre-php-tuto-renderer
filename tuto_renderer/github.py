@@ -4,9 +4,11 @@ Error messages never contain the token nor a URL: the logs of a workflow can be 
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Callable
@@ -180,3 +182,58 @@ class GitHub:
         response = self._call("POST", f"/repos/{repo}/actions/runs/{run_id}/cancel")
         if response.status != 202:
             raise self._fail("cancelling a workflow run", response)
+
+    # --- a branch used as a store of files (the voice cache) ---
+
+    def get_file(self, repo: str, path: str, branch: str) -> bytes | None:
+        """The raw content of a file of a branch, or None when it does not exist."""
+        quoted = urllib.parse.quote(path, safe="/")
+        response = self._call("GET", f"/repos/{repo}/contents/{quoted}?ref={urllib.parse.quote(branch, safe='')}",
+                              accept="application/vnd.github.raw+json")
+        if response.status == 404:
+            return None
+        if response.status != 200:
+            raise self._fail("reading a file", response)
+        return response.body
+
+    def commit_files(self, repo: str, branch: str, files: dict[str, bytes], message: str) -> str:
+        """Add or replace files on a branch in ONE commit (the branch is created, without history, if needed)."""
+        if not files:
+            raise ValueError("nothing to commit")
+        head = tree = None
+        response = self._call("GET", f"/repos/{repo}/git/ref/heads/{branch}")
+        if response.status == 200:
+            head = response.json()["object"]["sha"]
+            response = self._call("GET", f"/repos/{repo}/git/commits/{head}")
+            if response.status != 200:
+                raise self._fail("reading a commit", response)
+            tree = response.json()["tree"]["sha"]
+        elif response.status != 404:
+            raise self._fail("reading a branch", response)
+        entries = []
+        for path in sorted(files):
+            blob = {"content": base64.b64encode(files[path]).decode("ascii"), "encoding": "base64"}
+            response = self._call("POST", f"/repos/{repo}/git/blobs", blob)
+            if response.status != 201:
+                raise self._fail("creating a blob", response)
+            entries.append({"path": path, "mode": "100644", "type": "blob", "sha": response.json()["sha"]})
+        body: dict = {"tree": entries}
+        if tree:
+            body["base_tree"] = tree
+        response = self._call("POST", f"/repos/{repo}/git/trees", body)
+        if response.status != 201:
+            raise self._fail("creating a tree", response)
+        response = self._call("POST", f"/repos/{repo}/git/commits", {
+            "message": message, "tree": response.json()["sha"], "parents": [head] if head else []})
+        if response.status != 201:
+            raise self._fail("creating a commit", response)
+        commit = response.json()["sha"]
+        if head:
+            response = self._call("PATCH", f"/repos/{repo}/git/refs/heads/{branch}", {"sha": commit, "force": False})
+            expected = 200
+        else:
+            response = self._call("POST", f"/repos/{repo}/git/refs", {"ref": f"refs/heads/{branch}", "sha": commit})
+            expected = 201
+        if response.status != expected:
+            raise self._fail("moving a branch", response)
+        return commit

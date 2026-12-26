@@ -2,7 +2,9 @@ import json
 
 from tuto_renderer.episode import Episode, Step
 from tuto_renderer.github import GitHubError
-from tuto_renderer.voice import batch_inputs, item_inputs, plan_batches, plan_jobs
+import pytest
+
+from tuto_renderer.voice import batch_from_payload, batch_inputs, batch_payload, item_inputs, plan_batches, plan_jobs
 
 PRIVATE = "owner/private-repo"
 I, R, E = "8-01-intro-l1s1", "8-02-run-l1s1", "8-03-end-l1s1"
@@ -120,19 +122,35 @@ class TestPlan:
 
 
 class TestBatches:
-    def test_the_jobs_are_cut_in_batches_in_order(self):
-        batches = plan_batches(episode(), size=2)
-        assert [b.name for b in batches] == ["8-conditions-batch-01", "8-conditions-batch-02"]
+    def jobs(self):
+        return plan_jobs(episode())
+
+    def test_the_jobs_are_cut_in_batches_in_order_named_after_the_run(self):
+        batches = plan_batches(self.jobs(), "8-conditions", "77", size=2)
+        assert [b.name for b in batches] == ["8-conditions-r77-batch-01", "8-conditions-r77-batch-02"]
         assert [[j.stem for j in b.jobs] for b in batches] == [[I, R], [E]]
 
     def test_ten_by_default(self):
         steps = tuple(Step(f"s{n}", ["Un."], None, None, None) for n in range(1, 26))
-        batches = plan_batches(Episode(number=8, slug="conditions", title="t", title_file="t.txt", steps=steps))
-        assert [len(b.jobs) for b in batches] == [10, 10, 5]
+        jobs = plan_jobs(Episode(number=8, slug="conditions", title="t", title_file="t.txt", steps=steps))
+        assert [len(b.jobs) for b in plan_batches(jobs, "8-conditions", "1")] == [10, 10, 5]
+
+    def test_nothing_to_generate_is_no_batch(self):
+        assert plan_batches([], "8-conditions", "1") == []
+
+    def test_a_batch_travels_as_its_name_and_its_segments(self):
+        batch = plan_batches(self.jobs(), "8-conditions", "77", size=2)[0]
+        payload = batch_payload(batch)
+        assert payload == {"name": "8-conditions-r77-batch-01", "stems": [I, R]}
+        assert batch_from_payload(self.jobs(), payload) == batch
+
+    def test_a_payload_with_an_unknown_segment_is_refused(self):
+        with pytest.raises(ValueError, match="8-99-nope"):
+            batch_from_payload(self.jobs(), {"name": "x", "stems": [I, "8-99-nope-l1s1"]})
 
     def test_the_inputs_of_the_batch_workflow(self):
-        batch = plan_batches(episode(), size=2)[0]
+        batch = plan_batches(self.jobs(), "8-conditions", "77", size=2)[0]
         inputs = batch_inputs(batch, voice="pierre")
         assert json.loads(inputs.pop("items")) == [item_inputs(j) for j in batch.jobs]
         assert inputs == {"voice": "pierre", "language": "fr", "format": "mp3", "delivery": "private-release",
-                          "output_name": "8-conditions-batch-01"}
+                          "output_name": "8-conditions-r77-batch-01"}

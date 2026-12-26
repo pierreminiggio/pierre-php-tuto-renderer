@@ -1,8 +1,8 @@
 """Voices of an episode: one voice-generator run per batch of segments.
 
 The batch workflow of voice-generator generates up to BATCH_SIZE audio files in one run and publishes them,
-with a report.json, as ONE release of the PRIVATE repository. We download the audio later (collect_audio), then
-delete the release and its tag. The private repository name never goes in a message (the logs may be public).
+with a report.json, as ONE release of the PRIVATE repository. The store job reads the audio of the releases
+(collect_generated), puts it in the voice cache, then deletes the releases and their tags. The private repository name never goes in a message (the logs may be public).
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
 from .episode import Episode
 from .github import GitHub, GitHubError
@@ -51,15 +51,14 @@ class VoiceJob:
 
 
 @dataclass
-class VoiceResult:
-    files: dict[str, Path] = field(default_factory=dict)  # segment stem -> audio file
+class Collected:
+    audio: dict[str, bytes] = field(default_factory=dict)  # segment stem -> mp3
     failed: dict[str, str] = field(default_factory=dict)  # segment stem -> reason
-    undeleted: list[str] = field(default_factory=list)  # tags of releases that are still there
-    undeleted_runs: list[int] = field(default_factory=list)  # voice-generator runs that are still there
+    releases: list[dict] = field(default_factory=list)  # the releases to delete once the audio is safe
 
     @property
     def ok(self) -> bool:
-        return not self.failed and not self.undeleted and not self.undeleted_runs
+        return not self.failed
 
 
 def plan_jobs(episode: Episode) -> list[VoiceJob]:
@@ -79,10 +78,23 @@ class VoiceBatch:
     jobs: tuple[VoiceJob, ...]
 
 
-def plan_batches(episode: Episode, size: int = BATCH_SIZE) -> list[VoiceBatch]:
-    jobs = plan_jobs(episode)
-    return [VoiceBatch(f"{episode.name}-batch-{number:02d}", tuple(jobs[start:start + size]))
+def plan_batches(jobs: Sequence[VoiceJob], episode_name: str, run_id: str, size: int = BATCH_SIZE) -> list[VoiceBatch]:
+    """The jobs to generate, cut in batches. The names carry the run id: a re-run of the same run finds its own."""
+    return [VoiceBatch(f"{episode_name}-r{run_id}-batch-{number:02d}", tuple(jobs[start:start + size]))
             for number, start in enumerate(range(0, len(jobs), size), start=1)]
+
+
+def batch_payload(batch: VoiceBatch) -> dict:
+    """What a job of the matrix needs to know of its batch."""
+    return {"name": batch.name, "stems": [job.stem for job in batch.jobs]}
+
+
+def batch_from_payload(jobs: Sequence[VoiceJob], payload: dict) -> VoiceBatch:
+    by_stem = {job.stem: job for job in jobs}
+    unknown = [stem for stem in payload["stems"] if stem not in by_stem]
+    if unknown:
+        raise ValueError(f"unknown segment(s) in the batch: {', '.join(unknown)}")
+    return VoiceBatch(payload["name"], tuple(by_stem[stem] for stem in payload["stems"]))
 
 
 def item_inputs(job: VoiceJob) -> dict[str, str]:
@@ -214,65 +226,58 @@ def _failed_items(github: GitHub, private_repo: str, release: dict, batch: Voice
     return failed
 
 
-def collect_audio(episode: Episode, github: GitHub, private_repo: str, out_dir: Path,
-                  log: Callable[[str], None] = lambda message: None, batch_size: int = BATCH_SIZE) -> VoiceResult:
-    """Download the audio of every segment from the private repository, then delete the releases.
+def collect_generated(batches: Sequence[VoiceBatch], github: GitHub, private_repo: str, episode_name: str,
+                      log: Callable[[str], None] = lambda message: None) -> Collected:
+    """Read the audio of the batches of this run from the private repository (nothing is deleted here).
 
-    If a batch was generated several times (a re-run), each segment comes from the latest release that has it,
-    and all the releases of the batch are deleted (except those with a file that could not be downloaded).
+    If a batch was generated several times (a re-run), each segment comes from the latest release that has it. The
+    releases to delete are those of this run and the stale ones of the same episode (runs that were abandoned).
     """
-    batches = plan_batches(episode, batch_size)
-    audio_dir = out_dir / "audio"
-    audio_dir.mkdir(parents=True, exist_ok=True)
-    result = VoiceResult()
+    result = Collected()
     try:
         releases = github.list_releases(private_repo)
     except GitHubError as error:
         raise VoiceError(f"cannot list the releases of the private repository: {error}") from error
-    to_delete: dict[int, dict] = {}
-    to_keep: set[int] = set()
+    stale = re.compile(rf"voice-{re.escape(episode_name)}-r[^-]+-batch-\d+-\d+")
+    result.releases = [r for r in releases if stale.fullmatch(r.get("tag_name") or "")]
     for batch in batches:
         pattern = re.compile(rf"voice-{re.escape(batch.name)}-(\d+)")
         found = sorted(((int(m.group(1)), r) for r in releases if (m := pattern.fullmatch(r.get("tag_name") or ""))),
                        key=lambda item: item[0], reverse=True)
         if not found:
             for job in batch.jobs:
-                result.failed[job.stem] = (f"no audio found in the private repository: re-run the voice job of "
-                                           f"{batch.name}")
+                result.failed[job.stem] = f"no audio found in the private repository: re-run the voice job of {batch.name}"
             continue
-        for _, release in found:
-            to_delete[release["id"]] = release
         for job in batch.jobs:
             asset_name = f"{job.stem}.mp3"
-            source = next(((r, a) for _, r in found for a in r.get("assets", []) if a.get("name") == asset_name), None)
+            source = next((a for _, r in found for a in r.get("assets", []) if a.get("name") == asset_name), None)
             if source is None:
                 result.failed[job.stem] = (f"audio file {asset_name} not found in the releases of {batch.name}: "
                                            f"re-run the voice job of {batch.name}")
                 continue
-            release, asset = source
             try:
-                data = github.download_asset(private_repo, asset["id"])
+                data = github.download_asset(private_repo, source["id"])
             except GitHubError as error:
                 result.failed[job.stem] = str(error)
-                to_keep.add(release["id"])
                 continue
             if not data:
                 result.failed[job.stem] = f"audio file {asset_name} is empty"
                 continue
-            target = audio_dir / job.filename
-            target.write_bytes(data)
-            result.files[job.stem] = target
-            log(f"{job.stem}: audio downloaded")
-    for release_id, release in to_delete.items():
-        if release_id in to_keep:
-            continue
-        try:  # the audio of the private release must not stay there once it is downloaded
-            github.delete_release(private_repo, release_id)
+            result.audio[job.stem] = data
+            log(f"{job.stem}: audio read")
+    return result
+
+
+def delete_releases(github: GitHub, private_repo: str, releases: Sequence[dict]) -> list[str]:
+    """Delete releases and their tags. Returns the tags that are still there."""
+    undeleted = []
+    for release in releases:
+        try:
+            github.delete_release(private_repo, release["id"])
             github.delete_tag(private_repo, release["tag_name"])
         except GitHubError:
-            result.undeleted.append(release["tag_name"])
-    _write_manifest(episode, plan_jobs(episode), result, audio_dir)
-    return result
+            undeleted.append(release["tag_name"])
+    return undeleted
 
 
 def _cancel(github: GitHub, repo: str, run_id: int) -> None:
@@ -280,14 +285,3 @@ def _cancel(github: GitHub, repo: str, run_id: int) -> None:
         github.cancel_run(repo, run_id)
     except GitHubError:
         pass  # best effort: the run is reported anyway
-
-
-def _write_manifest(episode: Episode, jobs: list[VoiceJob], result: VoiceResult, audio_dir: Path) -> None:
-    segments = [
-        {"id": job.step_id, "line": job.line, "part": job.part, "lang": job.lang,
-         "file": result.files[job.stem].name, "bytes": result.files[job.stem].stat().st_size}
-        for job in jobs if job.stem in result.files
-    ]
-    (audio_dir / "manifest.json").write_text(
-        json.dumps({"episode": episode.name, "segments": segments}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
-    )

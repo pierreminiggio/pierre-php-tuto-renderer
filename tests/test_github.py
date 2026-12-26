@@ -233,3 +233,63 @@ class TestFailedJobLog:
         assert lines[:5] == ["setup 27", "setup 28", "setup 29", "Traceback", "##[error]Process completed with exit code 1."][:5] or "Traceback" in lines
         assert "Traceback" in lines and any("##[error]" in line for line in lines)
         assert not any(line.startswith("cleanup 20") for line in lines) and len(lines) <= 5 + 8
+
+
+class TestBranchStore:
+    def test_a_file_is_read_raw_from_a_branch(self):
+        transport = Transport(reply(200, raw=b"\x00audio"))
+        assert GitHub(TOKEN, transport).get_file("o/r", "audio/ab c.mp3", "voice-cache") == b"\x00audio"
+        method, url, headers, _ = transport.requests[0]
+        assert (method, url) == ("GET", "https://api.github.com/repos/o/r/contents/audio/ab%20c.mp3?ref=voice-cache")
+        assert headers["Accept"] == "application/vnd.github.raw+json"
+
+    def test_a_missing_file_is_none(self):
+        assert GitHub(TOKEN, Transport(reply(404, {"message": "Not Found"}))).get_file("o/r", "index.json", "b") is None
+
+    def test_reading_errors_say_the_status_only(self):
+        with pytest.raises(GitHubError, match="HTTP 403") as error:
+            GitHub(TOKEN, Transport(reply(403, {"message": "Forbidden"}))).get_file("o/r", "index.json", "b")
+        assert "api.github.com" not in str(error.value) and TOKEN not in str(error.value)
+
+    def test_files_are_committed_on_an_existing_branch_in_one_commit(self):
+        transport = Transport(
+            reply(200, {"object": {"sha": "H1"}}), reply(200, {"tree": {"sha": "T1"}}),
+            reply(201, {"sha": "B1"}), reply(201, {"sha": "B2"}), reply(201, {"sha": "T2"}),
+            reply(201, {"sha": "C2"}), reply(200, {"object": {"sha": "C2"}}),
+        )
+        commit = GitHub(TOKEN, transport).commit_files("o/r", "voice-cache", {"b.txt": b"two", "a.txt": b"one"}, "Add")
+        assert commit == "C2"
+        calls = [(m, u.removeprefix("https://api.github.com/repos/o/r"), b and json.loads(b))
+                 for m, u, _, b in transport.requests]
+        assert calls[0][:2] == ("GET", "/git/ref/heads/voice-cache")
+        assert calls[1][:2] == ("GET", "/git/commits/H1")
+        assert calls[2] == ("POST", "/git/blobs", {"content": "b25l", "encoding": "base64"})  # a.txt first
+        assert calls[3] == ("POST", "/git/blobs", {"content": "dHdv", "encoding": "base64"})
+        assert calls[4] == ("POST", "/git/trees", {"base_tree": "T1", "tree": [
+            {"path": "a.txt", "mode": "100644", "type": "blob", "sha": "B1"},
+            {"path": "b.txt", "mode": "100644", "type": "blob", "sha": "B2"}]})
+        assert calls[5] == ("POST", "/git/commits", {"message": "Add", "tree": "T2", "parents": ["H1"]})
+        assert calls[6] == ("PATCH", "/git/refs/heads/voice-cache", {"sha": "C2", "force": False})
+
+    def test_a_missing_branch_is_created_by_a_commit_without_parent(self):
+        transport = Transport(
+            reply(404, {"message": "Not Found"}), reply(201, {"sha": "B1"}), reply(201, {"sha": "T1"}),
+            reply(201, {"sha": "C1"}), reply(201, {"ref": "refs/heads/voice-cache"}),
+        )
+        assert GitHub(TOKEN, transport).commit_files("o/r", "voice-cache", {"index.json": b"{}"}, "Start") == "C1"
+        calls = [(m, u.removeprefix("https://api.github.com/repos/o/r"), b and json.loads(b))
+                 for m, u, _, b in transport.requests]
+        assert "base_tree" not in calls[2][2]
+        assert calls[3][2]["parents"] == []
+        assert calls[4] == ("POST", "/git/refs", {"ref": "refs/heads/voice-cache", "sha": "C1"})
+
+    def test_a_failure_in_the_middle_is_an_error_and_nothing_is_moved(self):
+        transport = Transport(reply(200, {"object": {"sha": "H1"}}), reply(200, {"tree": {"sha": "T1"}}),
+                              reply(422, {"message": "Invalid"}))
+        with pytest.raises(GitHubError, match="creating a blob"):
+            GitHub(TOKEN, transport).commit_files("o/r", "b", {"a": b"x"}, "m")
+        assert len(transport.requests) == 3
+
+    def test_nothing_to_commit_is_refused(self):
+        with pytest.raises(ValueError):
+            GitHub(TOKEN, Transport()).commit_files("o/r", "b", {}, "m")

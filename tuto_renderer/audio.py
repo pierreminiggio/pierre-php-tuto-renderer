@@ -1,22 +1,19 @@
-"""Cleaning of the voice segments before the video is assembled.
+"""Hints about the voice segments, for the review.
 
 The voice model sometimes adds something after what it was asked to say: a stray syllable, a long
 quiet noise (babbling, a rumble). The levels of the segment tell: after the real speech there is a
-silence, then something that should not be there. We cut the segment after the last real sound.
-Pure functions on the levels, plus ffmpeg for decoding and cutting.
+silence, then something that should not be there. `cut_point` finds where the real speech ends; the review page
+uses it to warn, nothing is ever cut automatically. Pure functions on the levels, plus ffmpeg for decoding.
 """
 from __future__ import annotations
 
 import array
 import math
 import re
-import shutil
 import subprocess
 from pathlib import Path
 from typing import Callable, Sequence
 
-from .episode import Episode
-from .voice import plan_jobs
 
 HOP_SECONDS = 0.01
 WINDOW_SECONDS = 0.02
@@ -27,7 +24,6 @@ MERGE_GAP_SECONDS = 0.12  # a shorter silence is inside a group (between two wor
 KEYWORD_GAP_SECONDS = 0.15  # between the two words of "var dump": a longer silence ends the keyword
 TAIL_GAP_SECONDS = 0.3  # after a silence this long, something that is not covered by the text is a tail
 PAD_SECONDS = 0.12  # kept after the last sound (the end of a word, a breath)
-FADE_SECONDS = 0.04
 CHARACTERS_PER_SECOND = 17.0  # French, measured on the generated voice
 COVERED = 0.75  # the speech before the tail already lasts this much of what the text needs
 AUDIBLE_DB = 40.0  # what is less than this below the speech is heard
@@ -36,7 +32,6 @@ QUIET_TAIL_DB = 6.0  # a tail this much quieter than the speech is noise
 END_MARGIN_SECONDS = 0.1  # no cut in the last moments: nothing to gain
 
 Decoder = Callable[[Path], tuple[Sequence[int], int]]
-Runner = Callable[[list[str]], int]
 
 
 def frame_levels(samples: Sequence[int], rate: int) -> list[float]:
@@ -124,32 +119,3 @@ def ffmpeg_decoder(ffmpeg: str) -> Decoder:
             pass
         return samples, ANALYSIS_RATE
     return decode
-
-
-def cut_argv(ffmpeg: str, source: Path, target: Path, seconds: float) -> list[str]:
-    fade = max(seconds - FADE_SECONDS, 0.0)
-    return [ffmpeg, "-y", "-loglevel", "error", "-i", str(source), "-t", f"{seconds:.3f}",
-            "-af", f"afade=t=out:st={fade:.3f}:d={FADE_SECONDS}", "-c:a", "libmp3lame", "-q:a", "2", str(target)]
-
-
-def clean_audio(episode: Episode, audio_dir: Path, clean_dir: Path, *, decoder: Decoder, runner: Runner,
-                ffmpeg: str, log: Callable[[str], None] = lambda message: None) -> dict[str, float]:
-    """Copy every segment to clean_dir, cut where it has a tail. Returns the cuts made (file name -> seconds)."""
-    clean_dir.mkdir(parents=True, exist_ok=True)
-    cuts: dict[str, float] = {}
-    for job in plan_jobs(episode):
-        source, target = audio_dir / job.filename, clean_dir / job.filename
-        if not source.is_file():
-            continue  # the video step lists the missing files
-        samples, rate = decoder(source)
-        cut = cut_point(frame_levels(samples, rate), job.text, job.lang)
-        if cut is not None:
-            target.unlink(missing_ok=True)
-            code = runner(cut_argv(ffmpeg, source, target, cut))
-            if code == 0 and target.is_file():
-                cuts[job.filename] = cut
-                log(f"{job.stem}: tail removed ({len(samples) / rate:.1f} s -> {cut:.1f} s)")
-                continue
-            log(f"{job.stem}: the tail could not be cut (ffmpeg exited with code {code}), the segment is kept as it is")
-        shutil.copyfile(source, target)
-    return cuts

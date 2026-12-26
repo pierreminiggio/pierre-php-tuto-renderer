@@ -5,9 +5,9 @@ import pytest
 
 from tests.test_voice import PRIVATE, Clock, E, FakeGitHub, I, R, episode
 from tuto_renderer.github import GitHubError
-from tuto_renderer.voice import VoiceError, collect_audio, generate_batch, plan_batches
+from tuto_renderer.voice import VoiceError, collect_generated, delete_releases, generate_batch, plan_batches, plan_jobs
 
-B1, B2 = "8-conditions-batch-01", "8-conditions-batch-02"
+B1, B2 = "8-conditions-r77-batch-01", "8-conditions-r77-batch-02"
 WORKFLOW_REPO = "pierreminiggio/voice-generator"
 
 
@@ -20,6 +20,8 @@ class Fake(FakeGitHub):
         self.files: dict[int, bytes] = {}
         self.failing, self.no_report = set(failing), no_report
         self.tags_deleted: list[str] = []
+        self.branches: dict[str, dict[str, bytes]] = {}
+        self.commits: list[tuple[str, str]] = []
         for batch, run, stems in existing:
             self.add_release(batch, run, stems)
 
@@ -51,6 +53,14 @@ class Fake(FakeGitHub):
         self.calls.append(("release", repo, tag))
         return self.releases.get(tag)
 
+    def get_file(self, repo, path, branch):
+        return self.branches.get(branch, {}).get(path)
+
+    def commit_files(self, repo, branch, files, message):
+        self.branches.setdefault(branch, {}).update(files)
+        self.commits.append((branch, message))
+        return "sha"
+
     def list_releases(self, repo, max_pages=10):
         return list(self.releases.values())
 
@@ -68,8 +78,12 @@ class Fake(FakeGitHub):
         self.tags_deleted.append(tag)
 
 
+def batches(size=2):
+    return plan_batches(plan_jobs(episode()), "8-conditions", "77", size=size)
+
+
 def batch(name=B1, size=2):
-    return next(b for b in plan_batches(episode(), size=size) if b.name == name)
+    return next(b for b in batches(size) if b.name == name)
 
 
 def generate(github, clock=None, name=B1, **options):
@@ -217,61 +231,39 @@ class TestGenerateBatch:
         assert ("dispatch", B1, WORKFLOW_REPO, "generate-batch.yml", "dev") in github.calls
 
 
-class TestCollectAudio:
-    def collect(self, github, tmp_path, size=2):
-        return collect_audio(episode(), github, PRIVATE, tmp_path / "out", batch_size=size)
+class TestCollectGenerated:
+    def collect(self, github, size=2, **options):
+        return collect_generated(batches(size), github, PRIVATE, "8-conditions", **options)
 
     def two_batches(self):
         return [(B1, 2000, [I, R]), (B2, 2100, [E])]
 
-    def test_every_segment_is_downloaded_from_its_batch_then_the_releases_and_tags_deleted(self, tmp_path):
+    def test_the_audio_of_every_segment_is_read_from_its_batch(self):
         github = Fake(existing=self.two_batches())
-        result = self.collect(github, tmp_path)
-        assert result.ok and set(result.files) == {I, R, E}
-        assert (tmp_path / "out" / "audio" / "step-01-intro-l1s1.mp3").read_bytes() == b"audio-8-01-intro-l1s1-2000"
-        assert github.releases == {}
-        assert sorted(github.tags_deleted) == [f"voice-{B1}-2000", f"voice-{B2}-2100"]
-        manifest = json.loads((tmp_path / "out" / "audio" / "manifest.json").read_text(encoding="utf-8"))
-        assert [s["id"] for s in manifest["segments"]] == ["intro", "run", "end"]
-        assert not (tmp_path / "out" / "audio" / "report.json").exists()
+        result = self.collect(github)
+        assert result.ok and result.audio == {I: b"audio-8-01-intro-l1s1-2000", R: b"audio-8-02-run-l1s1-2000",
+                                              E: b"audio-8-03-end-l1s1-2100"}
+        assert github.releases  # nothing is deleted yet: the audio is not safe anywhere else
 
-    def test_the_latest_release_of_a_batch_wins_and_older_ones_are_deleted_too(self, tmp_path):
+    def test_the_latest_release_of_a_batch_wins(self):
         github = Fake(existing=[(B1, 2000, [I, R]), (B1, 2500, [I, R]), (B2, 2100, [E])])
-        result = self.collect(github, tmp_path)
-        assert result.files[I].read_bytes() == b"audio-8-01-intro-l1s1-2500"
-        assert github.releases == {}
+        assert self.collect(github).audio[I] == b"audio-8-01-intro-l1s1-2500"
 
-    def test_a_segment_missing_from_the_latest_release_is_taken_from_an_older_one(self, tmp_path):
+    def test_a_segment_missing_from_the_latest_release_is_taken_from_an_older_one(self):
         github = Fake(existing=[(B1, 2000, [I, R]), (B1, 2500, [I]), (B2, 2100, [E])])
-        result = self.collect(github, tmp_path)
-        assert result.files[I].read_bytes() == b"audio-8-01-intro-l1s1-2500"
-        assert result.files[R].read_bytes() == b"audio-8-02-run-l1s1-2000"
+        audio = self.collect(github).audio
+        assert audio[I] == b"audio-8-01-intro-l1s1-2500" and audio[R] == b"audio-8-02-run-l1s1-2000"
 
-    def test_a_segment_without_audio_is_reported_with_the_batch_to_re_run(self, tmp_path):
-        github = Fake(existing=[(B1, 2000, [I]), (B2, 2100, [E])])
-        result = self.collect(github, tmp_path)
+    def test_a_segment_without_audio_is_reported_with_the_batch_to_re_run(self):
+        result = self.collect(Fake(existing=[(B1, 2000, [I]), (B2, 2100, [E])]))
         assert not result.ok and list(result.failed) == [R]
-        assert "re-run" in result.failed[R] and B1 in result.failed[R]
-        assert I in result.files and github.releases == {}
+        assert "re-run" in result.failed[R] and B1 in result.failed[R] and I in result.audio
 
-    def test_a_batch_without_any_release_fails_all_its_segments(self, tmp_path):
-        github = Fake(existing=[(B2, 2100, [E])])
-        result = self.collect(github, tmp_path)
+    def test_a_batch_without_any_release_fails_all_its_segments(self):
+        result = self.collect(Fake(existing=[(B2, 2100, [E])]))
         assert list(result.failed) == [I, R] and all(B1 in reason for reason in result.failed.values())
 
-    def test_releases_of_other_episodes_or_batches_are_left_alone(self, tmp_path):
-        github = Fake(existing=self.two_batches() + [("8-conditions-batch-010", 3000, [I]), ("9-x-batch-01", 3100, [I]),
-                                                    ("8-conditions-batch-03", 3200, [I])])
-        self.collect(github, tmp_path)
-        assert set(github.releases) == {"voice-8-conditions-batch-010-3000", "voice-9-x-batch-01-3100",
-                                        "voice-8-conditions-batch-03-3200"}
-
-    def test_a_release_that_cannot_be_deleted_is_reported(self, tmp_path):
-        github = Fake(existing=self.two_batches(), fail_delete=True)
-        result = self.collect(github, tmp_path)
-        assert not result.ok and sorted(result.undeleted) == [f"voice-{B1}-2000", f"voice-{B2}-2100"]
-
-    def test_the_audio_is_not_deleted_when_it_could_not_be_downloaded(self, tmp_path):
+    def test_a_download_error_fails_the_segment(self):
         github = Fake(existing=self.two_batches())
         original = github.download_asset
 
@@ -281,11 +273,17 @@ class TestCollectAudio:
             return original(repo, asset_id)
 
         github.download_asset = boom
-        result = self.collect(github, tmp_path)
-        assert list(result.failed) == [R]
-        assert f"voice-{B1}-2000" in github.releases and f"voice-{B2}-2100" not in github.releases
+        assert list(self.collect(github).failed) == [R]
 
-    def test_listing_error_is_a_voice_error(self, tmp_path):
+    def test_the_releases_of_this_run_and_the_stale_ones_of_this_episode_are_listed_for_deletion(self):
+        github = Fake(existing=self.two_batches() + [("8-conditions-r12-batch-01", 3000, [I]),
+                                                    ("9-x-r12-batch-01", 3100, [I]),
+                                                    ("8-conditions-r770-batch-01", 3200, [I])])
+        tags = {r["tag_name"] for r in self.collect(github).releases}
+        assert tags == {f"voice-{B1}-2000", f"voice-{B2}-2100", "voice-8-conditions-r12-batch-01-3000",
+                        "voice-8-conditions-r770-batch-01-3200"}
+
+    def test_a_listing_error_is_a_voice_error(self):
         github = Fake()
 
         def boom(repo, max_pages=10):
@@ -293,4 +291,15 @@ class TestCollectAudio:
 
         github.list_releases = boom
         with pytest.raises(VoiceError, match="list"):
-            self.collect(github, tmp_path)
+            self.collect(github)
+
+
+class TestDeleteReleases:
+    def test_releases_and_tags_are_deleted(self):
+        github = Fake(existing=[(B1, 2000, [I, R])])
+        assert delete_releases(github, PRIVATE, list(github.releases.values())) == []
+        assert github.releases == {} and github.tags_deleted == [f"voice-{B1}-2000"]
+
+    def test_the_tags_that_could_not_be_deleted_are_returned(self):
+        github = Fake(existing=[(B1, 2000, [I, R])], fail_delete=True)
+        assert delete_releases(github, PRIVATE, list(github.releases.values())) == [f"voice-{B1}-2000"]

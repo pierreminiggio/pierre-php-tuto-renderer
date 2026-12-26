@@ -12,14 +12,20 @@ import time
 from pathlib import Path
 from typing import Callable, Mapping
 
-from .audio import Decoder, clean_audio, ffmpeg_decoder
+from .audio import Decoder, ffmpeg_decoder
+from .cache import (
+    APPROVED, CACHE_BRANCH, CacheError, VoiceCache, cache_key, jobs_to_generate, merge_generated, parse_stems,
+    pending_jobs, unknown_stems,
+)
 from .episode import Episode, EpisodeError, load_episode
-from .github import GitHub
+from .github import GitHub, GitHubError
 from .render import Dumper, RenderError, Runner, render_animation, render_frames
 from .pointer import PointerError
-from .video import Probe, VideoError, build_video, run_ffmpeg
+from .review import ReviewItem, build_review, tail_warning
+from .video import Probe, VideoError, build_video
 from .voice import (
-    DEFAULT_REF, DEFAULT_VOICE, VoiceError, collect_audio, generate_batch, plan_batches, plan_jobs,
+    DEFAULT_REF, DEFAULT_VOICE, VoiceError, batch_from_payload, batch_payload, collect_generated, delete_releases,
+    generate_batch, plan_batches, plan_jobs,
 )
 
 MAX_MATRIX_JOBS = 256  # the limit of a GitHub Actions matrix
@@ -102,19 +108,45 @@ def _voice_context(env: Mapping[str, str], root: Path, out: Out, github: GitHub 
     return episode, github or GitHub(token), private_repo
 
 
-def plan(env: Mapping[str, str], root: Path, out: Out) -> int:
-    """The batches of voices, as the JSON matrix of the voice jobs (GITHUB_OUTPUT: batches=[...])."""
-    episode = _check(env, root, out)
-    if episode is None:
+def _voice_name(env: Mapping[str, str]) -> str:
+    return (env.get("VOICE_NAME") or "").strip() or DEFAULT_VOICE
+
+
+def _write_output(env: Mapping[str, str], name: str, value: str) -> None:
+    _append(env.get("GITHUB_OUTPUT"), f"{name}={value}\n")
+
+
+def plan(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None = None) -> int:
+    """The batches of voices that are not in the cache yet (GITHUB_OUTPUT: batches=[{name, stems}, ...])."""
+    if (env.get("VOICE") or "").strip().lower() == "false":
+        if _check(env, root, out) is None:
+            return 1
+        _write_output(env, "batches", "[]")
+        out("Voices are skipped: the cache is used as it is")
+        return 0
+    context = _voice_context(env, root, out, github)
+    if context is None:
         return 1
-    batches = plan_batches(episode)
+    episode, client, private_repo = context
+    jobs = plan_jobs(episode)
+    regenerate = parse_stems(env.get("REGENERATE") or "")
+    unknown = unknown_stems(jobs, regenerate)
+    if unknown:
+        return _error([f"regenerate: unknown segment(s) {', '.join(unknown)}"], out)
+    voice_name = _voice_name(env)
+    try:
+        entries = VoiceCache(client, private_repo).load()
+    except (CacheError, GitHubError) as error:
+        return _error([str(error)], out)
+    missing = jobs_to_generate(jobs, entries, voice_name, regenerate)
+    batches = plan_batches(missing, episode.name, (env.get("GITHUB_RUN_ID") or "local").strip())
     if len(batches) > MAX_MATRIX_JOBS:
         return _error([f"{len(batches)} voice batches: a matrix is limited to {MAX_MATRIX_JOBS} jobs"], out)
-    target = env.get("GITHUB_OUTPUT")
-    if target:
-        with open(target, "a", encoding="utf-8") as handle:
-            handle.write(f"batches={json.dumps([batch.name for batch in batches])}\n")
-    out(f"{_plural(len(plan_jobs(episode)), 'voice segment')} in {_plural(len(batches), 'batch')}")
+    _write_output(env, "batches", json.dumps([batch_payload(batch) for batch in batches]))
+    keys = {cache_key(job, voice_name) for job in jobs}
+    approved = sum(1 for key in keys if entries.get(key, {}).get("status") == APPROVED)
+    out(f"{_plural(len(jobs), 'voice segment')}: {approved} approved in the cache, "
+        f"{len(keys & set(entries)) - approved} pending, {len(missing)} to generate in {_plural(len(batches), 'batch')}")
     return 0
 
 
@@ -130,14 +162,15 @@ def voice(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
         options["sleep"] = sleep
     if clock:
         options["clock"] = clock
-    settings = {"voice": env.get("VOICE_NAME") or DEFAULT_VOICE, "ref": env.get("VOICE_GENERATOR_REF") or DEFAULT_REF}
+    settings = {"voice": _voice_name(env), "ref": env.get("VOICE_GENERATOR_REF") or DEFAULT_REF}
 
-    name = (env.get("BATCH") or "").strip()
-    if not name:
-        return _error(["BATCH is not set: give the name of a batch of voices, e.g. 8-conditions-batch-01"], out)
-    batch = next((b for b in plan_batches(episode) if b.name == name), None)
-    if batch is None:
-        return _error([f"BATCH '{name}' is not a batch of {episode.name}"], out)
+    text = (env.get("BATCH") or "").strip()
+    if not text:
+        return _error(["BATCH is not set: it takes the batch of the matrix"], out)
+    try:
+        batch = batch_from_payload(plan_jobs(episode), json.loads(text))
+    except (ValueError, KeyError, TypeError) as error:
+        return _error([f"BATCH is not a batch of {episode.name}: {error}"], out)
     try:
         generate_batch(batch, client, private_repo, log=out, **settings, **options)
     except VoiceError as error:
@@ -145,49 +178,127 @@ def voice(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
     return 0
 
 
-def collect(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None) -> int:
+def _batches(env: Mapping[str, str], jobs, out: Out):
+    text = (env.get("BATCHES") or "").strip() or "[]"
+    try:
+        return [batch_from_payload(jobs, payload) for payload in json.loads(text)]
+    except (ValueError, KeyError, TypeError) as error:
+        _error([f"BATCHES is not the list of batches of the plan: {error}"], out)
+        return None
+
+
+def store(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
+          decoder: Decoder | None = None, ffmpeg: str | None = None) -> int:
+    """Put the new voices in the cache (pending), build the review bundle, apply `approve`, clean the releases."""
     context = _voice_context(env, root, out, github)
     if context is None:
         return 1
     episode, client, private_repo = context
+    jobs = plan_jobs(episode)
+    batches = _batches(env, jobs, out)
+    if batches is None:
+        return 1
+    regenerate = parse_stems(env.get("REGENERATE") or "")
+    unknown = unknown_stems(jobs, regenerate)
+    if unknown:
+        return _error([f"regenerate: unknown segment(s) {', '.join(unknown)}"], out)
+    approve = (env.get("APPROVE") or "").strip().lower() == "true"
+    voice_name = _voice_name(env)
     try:
-        result = collect_audio(episode, client, private_repo, Path(env.get("OUT_DIR") or "out"), log=out)
+        collected = collect_generated(batches, client, private_repo, episode.name, log=out)
     except VoiceError as error:
         return _error([str(error)], out)
-    return _voice_report(env, episode, result, out)
+    if collected.failed:
+        return _error([f"segment '{stem}': {reason}" for stem, reason in collected.failed.items()], out)
+
+    cache = VoiceCache(client, private_repo)
+    try:
+        entries = cache.load()
+        merged, new_audio = merge_generated(jobs, entries, collected.audio, voice_name, regenerate, approve)
+        waiting = pending_jobs(jobs, merged, voice_name)
+        items, problems = [], []
+        ffmpeg = ffmpeg or shutil.which("ffmpeg")
+        decoder = decoder or (ffmpeg_decoder(ffmpeg) if ffmpeg else None)
+        for job in waiting:
+            key = cache_key(job, voice_name)
+            data = new_audio.get(key) or cache.audio(key)
+            if not data:
+                problems.append(f"segment '{job.stem}': no audio in the cache: generate it (voice enabled)")
+                continue
+            items.append(ReviewItem(job, data, tail_warning(data, job, decoder) if decoder else None))
+        if problems:
+            return _error(problems, out)
+        extra = {f"review/{episode.name}.zip": build_review(episode, items)} if items else {}
+        if merged != entries or new_audio or extra:
+            cache.save(merged, new_audio, extra, f"voices of {episode.name}: {_plural(len(new_audio), 'new voice')}, "
+                                                 f"{len(waiting)} to review")
+    except (CacheError, GitHubError) as error:
+        return _error([str(error)], out)
+
+    _write_output(env, "pending", str(len(waiting)))
+    _append(env.get("GITHUB_STEP_SUMMARY"), _store_summary(episode.name, len(new_audio), len(waiting), approve))
+    out(f"{_plural(len(new_audio), 'new voice')} cached, {len(waiting)} to review")
+    undeleted = delete_releases(client, private_repo, collected.releases)
+    if undeleted:
+        return _error([f"release {tag} could not be deleted from the private repository: delete it by hand"
+                       for tag in undeleted], out)
+    return 0
 
 
-def _voice_report(env: Mapping[str, str], episode, result, out: Out) -> int:
-    problems = [f"segment '{stem}': {reason}" for stem, reason in result.failed.items()]
-    problems += [f"release {tag} could not be deleted from the private repository: delete it by hand"
-                 for tag in result.undeleted]
-    problems += [f"run {run_id} of voice-generator could not be deleted: delete it by hand"
-                 for run_id in result.undeleted_runs]
-    count = len(result.files)
-    _append(env.get("GITHUB_STEP_SUMMARY"),
-            f"### Voices of {episode.name}\n\n{_plural(count, 'audio file')} downloaded, "
-            f"{len(plan_jobs(episode)) - count} missing.\n")
-    if problems:
-        return _error(problems, out)
-    out(f"{_plural(count, 'audio file')} written, private releases and voice-generator runs deleted")
+def _store_summary(name: str, generated: int, pending: int, approve: bool) -> str:
+    text = f"### Voices of {name}\n\n{_plural(generated, 'new voice')} generated, {pending} waiting for review.\n"
+    if pending:
+        text += (f"\nThe video is not built until every voice is approved.\n\n"
+                 f"1. In the private voice repository, branch `{CACHE_BRANCH}`, download `review/{name}.zip`, "
+                 "unzip it and open `review.html`.\n"
+                 "2. Listen to each voice, tick **Bad** for those with a stray sound, then copy the list.\n"
+                 "3. Run this workflow again: paste the list in `regenerate` (the bad ones are generated again) "
+                 "and tick `approve` (all the other pending voices are approved).\n"
+                 "4. Repeat until nothing is pending: the video is then built.\n")
+    elif not approve:
+        text += "\nEvery voice is approved.\n"
+    return text
+
+
+def fetch(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None) -> int:
+    """Write the approved audio of the episode under out/audio, from the cache."""
+    context = _voice_context(env, root, out, github)
+    if context is None:
+        return 1
+    episode, client, private_repo = context
+    jobs = plan_jobs(episode)
+    voice_name = _voice_name(env)
+    cache = VoiceCache(client, private_repo)
+    try:
+        entries = cache.load()
+        waiting = pending_jobs(jobs, entries, voice_name)
+        if waiting:
+            return _error([f"segment '{job.stem}': not approved yet" for job in waiting], out)
+        target = Path(env.get("OUT_DIR") or "out") / "audio"
+        files = {}
+        for job in jobs:
+            data = cache.audio(cache_key(job, voice_name))
+            if not data:
+                return _error([f"segment '{job.stem}': approved but its audio is missing from the cache"], out)
+            files[job.filename] = data
+    except (CacheError, GitHubError) as error:
+        return _error([str(error)], out)
+    target.mkdir(parents=True, exist_ok=True)
+    for name, data in files.items():
+        (target / name).write_bytes(data)
+    out(f"{_plural(len(files), 'audio file')} written from the cache")
     return 0
 
 
 def video(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, ffmpeg: str | None,
-          probe: Probe | None, decoder: Decoder | None = None) -> int:
+          probe: Probe | None) -> int:
     episode = _check(env, root, out)
     if episode is None:
         return 1
     out_dir = Path(env.get("OUT_DIR") or "out")
     ffmpeg = ffmpeg or shutil.which("ffmpeg")
-    audio_dir = None
-    if ffmpeg and (out_dir / "audio").is_dir():
-        # the voice model sometimes adds a stray syllable or a noise after what it says: cut it
-        audio_dir = out_dir / "audio_clean"
-        clean_audio(episode, out_dir / "audio", audio_dir, decoder=decoder or ffmpeg_decoder(ffmpeg),
-                    runner=runner or run_ffmpeg, ffmpeg=ffmpeg, log=out)
     try:
-        result = build_video(episode, out_dir, runner=runner, probe=probe, ffmpeg=ffmpeg, audio_dir=audio_dir)
+        result = build_video(episode, out_dir, runner=runner, probe=probe, ffmpeg=ffmpeg)
     except VideoError as error:
         return _error(error.problems, out)
     minutes, seconds = divmod(round(result.total_seconds), 60)
@@ -203,19 +314,22 @@ def main(argv: list[str], env: Mapping[str, str], root: Path | None = None, runn
          ffmpeg: str | None = None, probe: Probe | None = None, dumper: Dumper | None = None,
          decoder: Decoder | None = None) -> int:
     root = root or Path.cwd()
-    if len(argv) != 1 or argv[0] not in ("validate", "plan", "frames", "voice", "collect", "video"):
-        out("usage: python -m tuto_renderer validate|plan|frames|voice|collect|video")
+    commands = ("validate", "plan", "frames", "voice", "store", "fetch", "video")
+    if len(argv) != 1 or argv[0] not in commands:
+        out(f"usage: python -m tuto_renderer {'|'.join(commands)}")
         return 2
     if argv[0] == "validate":
         return validate(env, root, out)
     if argv[0] == "plan":
-        return plan(env, root, out)
+        return plan(env, root, out, github)
     if argv[0] == "voice":
         return voice(env, root, out, github, sleep, clock)
-    if argv[0] == "collect":
-        return collect(env, root, out, github)
+    if argv[0] == "store":
+        return store(env, root, out, github, decoder, ffmpeg)
+    if argv[0] == "fetch":
+        return fetch(env, root, out, github)
     if argv[0] == "video":
-        return video(env, root, out, runner, ffmpeg, probe, decoder)
+        return video(env, root, out, runner, ffmpeg, probe)
     return frames(env, root, out, runner, chrome, dumper)
 
 

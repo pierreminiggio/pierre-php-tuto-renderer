@@ -1,12 +1,9 @@
-"""Cleaning of the voice segments: the voice model sometimes adds a stray syllable or a long noise at the end."""
-import array
+"""Where the real speech of a voice segment ends: the voice model sometimes adds a stray syllable or a noise."""
 import math
-from pathlib import Path
 
 import pytest
 
-from tuto_renderer.audio import cut_point, frame_levels, clean_audio
-from tuto_renderer.episode import Episode, Step
+from tuto_renderer.audio import cut_point, frame_levels
 
 HOP = 0.01
 
@@ -79,61 +76,3 @@ def test_frame_levels_of_a_tone_and_of_silence():
     assert len(found) == pytest.approx(200, abs=3)
     assert found[50] == pytest.approx(20 * math.log10(8000 / math.sqrt(2) / 32768), abs=0.5)
     assert found[150] < -90
-
-
-def episode():
-    steps = (Step("intro", ["J'ouvre un éditeur de code."], None, None, None),
-             Step("cond", ["Je mets \"if\" ici"], None, None, None))
-    return Episode(number=8, slug="conditions", title="t", title_file="t.txt", steps=steps)
-
-
-class TestCleanAudio:
-    def setup(self, tmp_path, plan):
-        audio = tmp_path / "audio"
-        audio.mkdir()
-        for name in ("step-01-intro-l1s1.mp3", "step-02-cond-l1s1.mp3", "step-02-cond-l1s2.mp3", "step-02-cond-l1s3.mp3"):
-            (audio / name).write_bytes(name.encode())
-        calls = []
-
-        def decoder(path):
-            rate = 100  # 1 sample = 10 ms: a sample is a frame, loud or silent
-            return array.array("h", [0 if v == SILENCE else 1000 for v in plan.get(path.name, [])]), rate
-
-        def runner(argv):
-            calls.append(argv)
-            Path(argv[-1]).write_bytes(b"cut")
-            return 0
-
-        return audio, tmp_path / "clean", decoder, runner, calls
-
-    def test_files_that_need_no_cut_are_copied_and_the_others_cut_by_ffmpeg(self, tmp_path):
-        plan = {"step-01-intro-l1s1.mp3": levels((1.5, SPEECH), (0.42, SILENCE), (0.34, SPEECH)),
-                "step-02-cond-l1s1.mp3": levels((0.8, SPEECH)), "step-02-cond-l1s2.mp3": levels((0.3, SPEECH)),
-                "step-02-cond-l1s3.mp3": levels((0.8, SPEECH))}
-        audio, clean, decoder, runner, calls = self.setup(tmp_path, plan)
-        lines = []
-        cuts = clean_audio(episode(), audio, clean, decoder=decoder, runner=runner, ffmpeg="ffmpeg", log=lines.append)
-        assert list(cuts) == ["step-01-intro-l1s1.mp3"] and cuts["step-01-intro-l1s1.mp3"] == pytest.approx(1.62, abs=0.02)
-        assert (clean / "step-02-cond-l1s2.mp3").read_bytes() == b"step-02-cond-l1s2.mp3"
-        assert (clean / "step-01-intro-l1s1.mp3").read_bytes() == b"cut"
-        argv = calls[0]
-        assert argv[0] == "ffmpeg" and str(audio / "step-01-intro-l1s1.mp3") in argv and "-t" in argv
-        assert any("afade" in part for part in argv)
-        assert any("8-01-intro-l1s1" in line and "tail" in line for line in lines)
-
-    def test_a_failing_cut_keeps_the_original_and_says_so(self, tmp_path):
-        plan = {"step-01-intro-l1s1.mp3": levels((1.5, SPEECH), (0.42, SILENCE), (0.34, SPEECH)),
-                "step-02-cond-l1s1.mp3": levels((0.8, SPEECH)), "step-02-cond-l1s2.mp3": levels((0.3, SPEECH)),
-                "step-02-cond-l1s3.mp3": levels((0.8, SPEECH))}
-        audio, clean, decoder, _, _ = self.setup(tmp_path, plan)
-        lines = []
-        cuts = clean_audio(episode(), audio, clean, decoder=decoder, runner=lambda argv: 1, ffmpeg="ffmpeg",
-                           log=lines.append)
-        assert cuts == {} and (clean / "step-01-intro-l1s1.mp3").read_bytes() == b"step-01-intro-l1s1.mp3"
-        assert any("could not be cut" in line for line in lines)
-
-    def test_a_missing_file_is_left_to_the_video_step_to_report(self, tmp_path):
-        audio, clean, decoder, runner, _ = self.setup(tmp_path, {})
-        (audio / "step-01-intro-l1s1.mp3").unlink()
-        clean_audio(episode(), audio, clean, decoder=decoder, runner=runner, ffmpeg="ffmpeg", log=lambda m: None)
-        assert not (clean / "step-01-intro-l1s1.mp3").exists()
