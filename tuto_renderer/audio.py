@@ -68,8 +68,10 @@ def _weighted_mean(levels: Sequence[float], groups: list[tuple[float, float]]) -
     return sum(_mean(levels, a, b) * (b - a) for a, b in groups) / seconds
 
 
-def cut_point(levels: Sequence[float], text: str, lang: str) -> float | None:
-    """Where to cut the segment (seconds), or None when it is clean."""
+def cut_point(levels: Sequence[float], text: str, lang: str, keyword: bool | None = None) -> float | None:
+    """Where to cut the segment (seconds), or None when it is clean.
+
+    `keyword`: the segment is a lone keyword, not a sentence (by default: anything that is not French)."""
     if not levels:
         return None
     ordered = sorted(levels)
@@ -78,7 +80,7 @@ def cut_point(levels: Sequence[float], text: str, lang: str) -> float | None:
         return None
     threshold = reference - RELATIVE_THRESHOLD_DB
     total = len(levels) * HOP_SECONDS
-    if lang != "fr":  # a keyword: a word or two, nothing after a pause
+    if (lang != "fr" if keyword is None else keyword):  # a keyword: a word or two, nothing after a pause
         groups = _groups(levels, threshold, KEYWORD_GAP_SECONDS)
         keep = min(1, len(groups))
     else:

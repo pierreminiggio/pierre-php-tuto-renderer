@@ -14,12 +14,32 @@ Actions → **Render episode** → Run workflow.
 | Input | Meaning |
 | --- | --- |
 | `episode` | name of the episode, format `[number]-[slug]`, e.g. `8-conditions`. It must match the folder `episodes/<name>/` |
+| `languages` | extra audio tracks and subtitles besides French, as codes separated by commas, e.g. `en,de` (default: `en`; empty: French only). Keep the same value on every run of an episode, see "Languages" |
 | `voice` | generate the voices that are not in the voice cache yet (default: yes). Untick it to only use the cache |
 | `regenerate` | voices to generate again even if cached: the segment names copied from the review page (commas, spaces or new lines) |
 | `approve` | approve every other pending voice of the episode (default: no, see "Listening to the voices") |
-| `upload_video` | upload the finished video as the artifact `video-<episode>` (default: yes; see below) |
+| `upload_video` | upload the finished video as the artifact `video-<episode>` and the extra audio tracks as `audio-tracks-<episode>` (default: yes; see below) |
 
 The workflow validates the name and the episode first (every problem is listed at once), renders one frame per step and uploads them as the artifact `frames-<episode>`. Then it generates the voices that are missing from the cache, asks you to listen to them, and builds the video once every voice is approved.
+
+## Languages
+
+The video is in French. Each language of `languages` adds an audio track and a subtitle file.
+
+- **Translations** are written in `episode.json`, one line per narration line, in each step: `"translations": { "en": ["...", "..."] }`. A picked language that is not translated everywhere stops the run at validation. Episode 8 is translated in `en`.
+- **Languages the voice can speak**: `ar`, `da`, `de`, `el`, `en`, `es`, `fi`, `he`, `hi`, `it`, `ja`, `ko`, `ms`, `nl`, `no`, `pl`, `pt`, `ru`, `sv`, `sw`, `tr`, `zh`. Code symbols (`>=`, `==`...) and file names are spelled out in French and English only: in the other languages, write them in words.
+- **Timing**: a line lasts as long as its longest language, so every track starts each line at the same time. A long language therefore adds pauses to the French video. Pick all the languages before uploading: adding one later changes the timing of the video.
+- The new voices of every language go through the same review.
+
+### Files for YouTube
+
+| Artifact | Content |
+| --- | --- |
+| `video-<episode>` | `episode.mp4`, French audio |
+| `audio-tracks-<episode>` | one `<language>.m4a` per extra language (AAC 48 kHz stereo, voice and keyboard sounds, same length as the video) |
+| `subtitles-<episode>` | `fr.sbv` and one `<language>.sbv` per extra language |
+
+The YouTube Data API can upload the video and the subtitles (`captions.insert`, the file name gives `snippet.language`), but it has **no endpoint for extra audio tracks**: add them by hand in YouTube Studio (Languages → Add language → Dub). Multi-language audio is only open to channels with access to it.
 
 ## Voices
 
@@ -60,7 +80,7 @@ Repository secrets to add here (Settings → Secrets and variables → Actions):
 | `VOICE_GENERATOR_TOKEN` | fine-grained token with **Actions: read and write** on `voice-generator`, and **Contents: read and write** on the private repository (to read the cache, commit to the `voice-cache` branch, and delete the temporary releases) |
 | `VOICE_CLONER_REPO` | `owner/name` of the private repository, the same value as the secret of voice-generator |
 
-The name of the private repository is masked in the logs and never printed. The audio is never uploaded as an artifact (artifacts of a public repository can be downloaded by any signed-in GitHub user): it only lives in the private repository.
+The name of the private repository is masked in the logs and never printed. The separate voice files are never uploaded as artifacts (artifacts of a public repository can be downloaded by any signed-in GitHub user): they only live in the private repository. The finished video and audio tracks are uploaded unless `upload_video` is unticked.
 
 The first episode created in this repository is number **8**: 7 episodes were published before.
 
@@ -130,11 +150,11 @@ Rules for contributors and agents are in [AGENTS.md](AGENTS.md): TDD, and every 
 
 The `frames` step renders the final screen of every step (`out/frames`), the screens of the typing (`out/states`, one image per key, rendered by several Chromes at once) and `out/animation.json` (the screens, their timing, the places where the mouse goes, read from the page itself).
 
-Once the voices are there, each step becomes a clip: the segments of the narration one after the other (0.25 s of silence before, 0.45 s after), the typing starting with its narration line (the lines after it wait for the end of the typing), keyboard sounds synthesized (nothing to download) and the mouse pointer drawn over the video. The clips are concatenated into `out/video/episode.mp4` (1920x1080, H.264 + AAC). `out/video/timeline.json` gives the start and duration of every step and the start and end of every line of narration (useful later for subtitles). The video is uploaded as the artifact `video-<episode>`; artifacts of a public repository can be downloaded by any signed-in GitHub user, so untick `upload_video` if you do not want that.
+Once the voices are there, each step becomes a clip: the segments of the narration one after the other (0.25 s of silence before, 0.45 s after), the typing starting with its narration line (the lines after it wait for the end of the typing), keyboard sounds synthesized (nothing to download) and the mouse pointer drawn over the video. The clips are concatenated into `out/video/episode.mp4` (1920x1080, H.264 + AAC). `out/video/timeline.json` gives the start and duration of every step and the start and end of every line of narration (useful later for subtitles). The video is uploaded as the artifact `video-<episode>`; artifacts of a public repository can be downloaded by any signed-in GitHub user, so untick `upload_video` if you do not want that (it also covers the extra audio tracks).
 
 Every voice-generator run is deleted as soon as it has finished (success or failure), since its inputs contain the narration. This is why the token needs **Actions: read and write** on `voice-generator`. A run that cannot be deleted is reported as an error in the log: delete it by hand.
 
 ## Next increments
 
-1. Subtitles (.sbv) from `timeline.json`, title card.
+1. Title card.
 2. Typing in the web band (the field), a click effect on the pointer.

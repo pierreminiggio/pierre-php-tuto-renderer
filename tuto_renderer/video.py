@@ -3,6 +3,10 @@
 Each step is one clip: the screens of out/animation.json (typing = several screens, shown at the time
 of each key), the voice segments of the step, a typing track and the pointer, drawn over the video by
 ffmpeg. The clips are then put end to end.
+
+Each extra language gets an audio track as long as the video (to add to the video on YouTube): a line lasts
+as long as its longest language, so every track starts each line at the same time. Every language, French
+included, gets its subtitles. Both are written under out/youtube.
 """
 from __future__ import annotations
 
@@ -11,11 +15,13 @@ import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
 from .cursor import write_cursor_png
 from .episode import Episode
+from .languages import BASE_LANGUAGE
 from .sounds import write_typing_wav
+from .subtitles import sbv
 from .voice import plan_jobs
 
 LEAD_SECONDS = 0.25  # silence before the narration of a step
@@ -68,6 +74,8 @@ class Clip:
     keys: list[tuple[float, str]]
     origin: tuple[int, int]
     moves: list[Move] = field(default_factory=list)
+    tracks: dict[str, list[Segment]] = field(default_factory=dict)  # extra language -> its voice segments
+    spoken: dict[str, list[tuple[float, float]]] = field(default_factory=dict)  # language -> (start, end) per line
 
     @property
     def stem(self) -> str:
@@ -108,10 +116,11 @@ def _load_animation(episode: Episode, out_dir: Path) -> dict:
     return data
 
 
-def plan_clips(episode: Episode, out_dir: Path, probe: Probe) -> list[Clip]:
+def plan_clips(episode: Episode, out_dir: Path, probe: Probe, languages: Sequence[str] = ()) -> list[Clip]:
     animation = _load_animation(episode, out_dir)
     audio_dir = out_dir / "audio"
-    jobs = plan_jobs(episode)
+    jobs = plan_jobs(episode, languages)
+    all_tracks = (BASE_LANGUAGE, *languages)
 
     problems: list[str] = []
     for index, (step, planned) in enumerate(zip(episode.steps, animation["steps"]), start=1):
@@ -127,7 +136,8 @@ def plan_clips(episode: Episode, out_dir: Path, probe: Probe) -> list[Clip]:
     clips: list[Clip] = []
     start, position = 0.0, START_POSITION
     for index, (step, planned) in enumerate(zip(episode.steps, animation["steps"]), start=1):
-        segments: list[Segment] = []
+        tracks: dict[str, list[Segment]] = {track: [] for track in all_tracks}
+        spoken: dict[str, list[tuple[float, float]]] = {track: [] for track in all_tracks}
         line_starts: list[float] = []
         cursor = LEAD_SECONDS
         beats = planned["beats"]
@@ -136,15 +146,20 @@ def plan_clips(episode: Episode, out_dir: Path, probe: Probe) -> list[Clip]:
         for line in range(1, len(step.narration) + 1):
             if typing_seconds and line == type_line + 1:  # what happens is said once it is typed and shown
                 cursor = max(cursor, line_starts[type_line - 1] + typing_seconds + SETTLE_SECONDS)
-            line_jobs = [j for j in jobs if j.step_index == index and j.line == line]
             line_starts.append(cursor)
-            for part, job in enumerate(line_jobs):
-                seconds = probe(audio_dir / job.filename)
-                if seconds <= 0:
-                    raise VideoError(f"step {index} ({step.id}): the audio {job.filename} is empty")
-                segments.append(Segment(audio_dir / job.filename, cursor, seconds))
-                cursor += seconds + (PART_GAP_SECONDS if part < len(line_jobs) - 1 else 0.0)
-            cursor += COMMA_GAP_SECONDS if step.narration[line - 1].rstrip().endswith(",") else LINE_GAP_SECONDS
+            end = cursor  # the end of the longest language
+            for track in all_tracks:
+                line_jobs = [j for j in jobs if (j.step_index, j.line, j.track) == (index, line, track)]
+                position_in_line = cursor
+                for part, job in enumerate(line_jobs):
+                    seconds = probe(audio_dir / job.filename)
+                    if seconds <= 0:
+                        raise VideoError(f"step {index} ({step.id}): the audio {job.filename} is empty")
+                    tracks[track].append(Segment(audio_dir / job.filename, position_in_line, seconds))
+                    position_in_line += seconds + (PART_GAP_SECONDS if part < len(line_jobs) - 1 else 0.0)
+                spoken[track].append((cursor, position_in_line))
+                end = max(end, position_in_line)
+            cursor = end + (COMMA_GAP_SECONDS if step.narration[line - 1].rstrip().endswith(",") else LINE_GAP_SECONDS)
         narration_end = cursor - (COMMA_GAP_SECONDS if step.narration[-1].rstrip().endswith(",") else LINE_GAP_SECONDS)
         duration = narration_end + TAIL_SECONDS
 
@@ -166,7 +181,8 @@ def plan_clips(episode: Episode, out_dir: Path, probe: Probe) -> list[Clip]:
             moves.append(Move(t0, t0 + MOVE_SECONDS, int(target["x"]), int(target["y"])))
             ready = t0 + MOVE_SECONDS
             position = (int(target["x"]), int(target["y"]))
-        clips.append(Clip(index, step.id, start, duration, segments, line_starts, frames, keys, origin, moves))
+        clips.append(Clip(index, step.id, start, duration, tracks.pop(BASE_LANGUAGE), line_starts, frames, keys, origin,
+                          moves, tracks, spoken))
         start += duration
     return clips
 
@@ -227,6 +243,24 @@ def clip_argv(ffmpeg: str, clip: Clip, out: Path, cursor: Path, typing: Path | N
     return argv
 
 
+def track_argv(ffmpeg: str, segments: list[Segment], seconds: float, typing: Path | None, out: Path) -> list[str]:
+    """The sound of one step in one language, exactly as long as the clip of the video."""
+    argv = [ffmpeg, "-y", "-loglevel", "error"]
+    for segment in segments:
+        argv += ["-i", str(segment.path)]
+    if typing is not None:
+        argv += ["-i", str(typing)]
+    graph, labels = [], []
+    for number, segment in enumerate(segments):
+        graph.append(f"[{number}:a]adelay={int(round(segment.start * 1000))}:all=1[a{number}]")
+        labels.append(f"[a{number}]")
+    if typing is not None:
+        labels.append(f"[{len(segments)}:a]")
+    graph.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=longest,apad[a]")
+    return argv + ["-filter_complex", ";".join(graph), "-map", "[a]", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2",
+                   "-t", f"{seconds:.3f}", str(out)]
+
+
 def concat_list(paths: list[Path]) -> str:
     return "".join(_file_line(path) + "\n" for path in paths)
 
@@ -239,13 +273,14 @@ def run_ffmpeg(argv: list[str]) -> int:
 
 
 def build_video(episode: Episode, out_dir: Path, runner: Runner | None = None, probe: Probe | None = None,
-                ffmpeg: str | None = None) -> VideoResult:
+                ffmpeg: str | None = None, languages: Sequence[str] = ()) -> VideoResult:
     ffmpeg = ffmpeg or shutil.which("ffmpeg")
     if not ffmpeg:
         raise VideoError("ffmpeg not found: install it (sudo apt-get install ffmpeg)")
     runner = runner or run_ffmpeg
     out_dir = out_dir.resolve()
-    clips = plan_clips(episode, out_dir, probe or ffprobe_seconds)
+    probe = probe or ffprobe_seconds
+    clips = plan_clips(episode, out_dir, probe, languages)
 
     video_dir = out_dir / "video"
     clips_dir = video_dir / "clips"
@@ -254,6 +289,8 @@ def build_video(episode: Episode, out_dir: Path, runner: Runner | None = None, p
     write_cursor_png(cursor)
 
     made: list[Path] = []
+    track_parts: dict[str, list[Path]] = {language: [] for language in languages}
+    start = 0.0
     for clip in clips:
         target = clips_dir / f"{clip.stem}.mp4"
         target.unlink(missing_ok=True)
@@ -267,6 +304,16 @@ def build_video(episode: Episode, out_dir: Path, runner: Runner | None = None, p
         if code != 0 or not target.is_file():
             raise VideoError(f"step {clip.index} ({clip.step_id}): ffmpeg exited with code {code}")
         made.append(target)
+        # frames and audio packets round the planned duration: what comes after is placed on the real one
+        clip.start, clip.duration = start, probe(target)
+        start += clip.duration
+        for language in languages:
+            part = clips_dir / f"{clip.stem}.{language}.wav"
+            part.unlink(missing_ok=True)
+            code = runner(track_argv(ffmpeg, clip.tracks[language], clip.duration, typing, part))
+            if code != 0 or not part.is_file():
+                raise VideoError(f"step {clip.index} ({clip.step_id}), {language} track: ffmpeg exited with code {code}")
+            track_parts[language].append(part)
 
     listing = video_dir / "clips.txt"
     listing.write_text(concat_list(made), encoding="utf-8")
@@ -276,6 +323,25 @@ def build_video(episode: Episode, out_dir: Path, runner: Runner | None = None, p
                    "-c", "copy", "-movflags", "+faststart", str(video)])
     if code != 0 or not video.is_file():
         raise VideoError(f"concat: ffmpeg exited with code {code}")
+
+    youtube = out_dir / "youtube"
+    for language, parts in track_parts.items():
+        listing = clips_dir / f"tracks.{language}.txt"
+        listing.write_text(concat_list(parts), encoding="utf-8")
+        track = youtube / "audio-tracks" / f"{language}.m4a"
+        track.parent.mkdir(parents=True, exist_ok=True)
+        track.unlink(missing_ok=True)
+        code = runner([ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
+                       "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", str(track)])
+        if code != 0 or not track.is_file():
+            raise VideoError(f"{language} track: ffmpeg exited with code {code}")
+
+    (youtube / "subtitles").mkdir(parents=True, exist_ok=True)
+    for language in (BASE_LANGUAGE, *languages):
+        lines = [(clip.start + begin, clip.start + end, text)
+                 for clip, step in zip(clips, episode.steps)
+                 for text, (begin, end) in zip(step.lines(language), clip.spoken[language])]
+        (youtube / "subtitles" / f"{language}.sbv").write_text(sbv(lines), encoding="utf-8")
 
     total = sum(clip.duration for clip in clips)
     steps = []

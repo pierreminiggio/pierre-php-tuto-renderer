@@ -15,6 +15,7 @@ from typing import Sequence
 
 from .audio import Decoder, cut_point, frame_levels
 from .episode import Episode
+from .languages import BASE_LANGUAGE
 from .voice import VoiceJob
 
 
@@ -31,7 +32,8 @@ def tail_warning(audio: bytes, job: VoiceJob, decoder: Decoder) -> str | None:
         path = Path(folder) / "segment.mp3"
         path.write_bytes(audio)
         samples, rate = decoder(path)
-    cut = cut_point(frame_levels(samples, rate), job.text, job.lang) if len(samples) else None
+    keyword = job.lang != job.track  # a keyword cut out of a sentence of another language
+    cut = cut_point(frame_levels(samples, rate), job.text, job.lang, keyword) if len(samples) else None
     return None if cut is None else f"something is heard after the speech, from about {cut:.1f} s: check the end"
 
 
@@ -42,7 +44,10 @@ def _script_safe(data: str) -> str:
 def render_html(episode: Episode, items: Sequence[ReviewItem]) -> str:
     rows = [{
         "stem": item.job.stem, "step": item.job.step_id, "text": item.job.text, "lang": item.job.lang,
-        "line": episode.steps[item.job.step_index - 1].narration[item.job.line - 1],
+        "track": item.job.track,
+        "line": episode.steps[item.job.step_index - 1].lines(item.job.track)[item.job.line - 1],
+        "source": (None if item.job.track == BASE_LANGUAGE
+                   else episode.steps[item.job.step_index - 1].narration[item.job.line - 1]),
         "audio": f"audio/{item.job.stem}.mp3", "warning": item.warning,
     } for item in items]
     data = _script_safe(json.dumps({"episode": episode.name, "items": rows}, ensure_ascii=False))
@@ -107,11 +112,12 @@ data.items.forEach((item, index) => {
   row.className = "row" + (item.warning ? " warn" : "");
   const meta = document.createElement("div");
   meta.className = "meta";
-  meta.textContent = (index + 1) + "/" + data.items.length + " · " + item.step + " · " + item.stem;
+  meta.textContent = (index + 1) + "/" + data.items.length + " · " + item.track.toUpperCase() + " track · "
+    + item.step + " · " + item.stem;
   const text = document.createElement("div");
   text.className = "text";
   text.textContent = item.text;
-  if (item.lang !== "fr") {
+  if (item.lang !== item.track) {  // a keyword said by the English voice
     const tag = document.createElement("span");
     tag.className = "en";
     tag.textContent = item.lang.toUpperCase();
@@ -121,6 +127,12 @@ data.items.forEach((item, index) => {
   line.className = "line";
   line.textContent = item.line;
   row.append(meta, text, line);
+  if (item.source) {
+    const source = document.createElement("div");
+    source.className = "line";
+    source.textContent = "FR: " + item.source;
+    row.appendChild(source);
+  }
   if (item.warning) {
     const warning = document.createElement("div");
     warning.className = "warning";

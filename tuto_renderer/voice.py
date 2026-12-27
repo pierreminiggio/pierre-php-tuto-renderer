@@ -15,6 +15,7 @@ from typing import Callable, Sequence
 
 from .episode import Episode
 from .github import GitHub, GitHubError
+from .languages import BASE_LANGUAGE
 from .narration import segment_stem
 from .speech import speak
 
@@ -44,10 +45,12 @@ class VoiceJob:
     lang: str
     stem: str
     text: str
+    track: str = BASE_LANGUAGE  # the audio track it belongs to; `lang` is the language of the voice
 
     @property
     def filename(self) -> str:
-        return f"step-{self.step_index:02d}-{self.step_id}-l{self.line}s{self.part}.mp3"
+        suffix = "" if self.track == BASE_LANGUAGE else f".{self.track}"
+        return f"step-{self.step_index:02d}-{self.step_id}-l{self.line}s{self.part}{suffix}.mp3"
 
 
 @dataclass
@@ -61,13 +64,15 @@ class Collected:
         return not self.failed
 
 
-def plan_jobs(episode: Episode) -> list[VoiceJob]:
+def plan_jobs(episode: Episode, languages: Sequence[str] = ()) -> list[VoiceJob]:
+    """The French segments, then those of each extra language."""
     jobs = []
-    for index, step in enumerate(episode.steps, start=1):
-        for line, text in enumerate(step.narration, start=1):
-            for part, segment in enumerate(speak(text), start=1):
-                stem = segment_stem(episode, index, step.id, line, part)
-                jobs.append(VoiceJob(index, step.id, line, part, segment.lang, stem, segment.text))
+    for track in (BASE_LANGUAGE, *languages):
+        for index, step in enumerate(episode.steps, start=1):
+            for line, text in enumerate(step.lines(track), start=1):
+                for part, segment in enumerate(speak(text, track), start=1):
+                    stem = segment_stem(episode, index, step.id, line, part, track)
+                    jobs.append(VoiceJob(index, step.id, line, part, segment.lang, stem, segment.text, track))
     return jobs
 
 

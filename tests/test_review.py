@@ -155,6 +155,16 @@ class TestPlayback:
         assert seen == [0, 0]
 
 
+class TestLanguages:
+    def test_every_language_is_listed_with_its_french_line_to_check_the_translation(self):
+        step = Step("intro", ["Bonjour."], None, None, None, translations={"en": ["Hello."]})
+        ep = Episode(number=8, slug="x", title="t", title_file="t.txt", steps=(step,))
+        rows = data_of(render_html(ep, [ReviewItem(job, b"x") for job in plan_jobs(ep, ("en",))]))["items"]
+        assert [(r["track"], r["line"], r["source"]) for r in rows] == [
+            ("fr", "Bonjour.", None), ("en", "Hello.", "Bonjour.")]
+        assert rows[1]["audio"] == "audio/8-01-intro-l1s1-en.mp3"
+
+
 class TestTailWarning:
     def decoder(self, samples):
         return lambda path: (array.array("h", samples), 100)

@@ -51,7 +51,8 @@ def test_actions_are_pinned_to_a_major_version(path):
 
 def test_the_inputs():
     inputs = load(RENDER)["on"]["workflow_dispatch"]["inputs"]
-    assert list(inputs) == ["episode", "voice", "regenerate", "approve", "upload_video"]
+    assert list(inputs) == ["episode", "languages", "voice", "regenerate", "approve", "upload_video"]
+    assert inputs["languages"]["type"] == "string" and inputs["languages"]["default"] == "en"
     assert inputs["upload_video"]["type"] == "boolean" and inputs["upload_video"]["default"] is True
     assert inputs["voice"]["type"] == "boolean" and inputs["voice"]["default"] is True
     assert inputs["regenerate"]["type"] == "string" and inputs["regenerate"]["required"] is False
@@ -128,9 +129,13 @@ def test_the_video_is_only_built_when_every_voice_is_approved():
     fetch = step_running(video, "fetch")
     assert {k: fetch["env"][k] for k in SECRETS} == SECRETS
     assert any("ffmpeg" in s.get("name", "").lower() for s in video["steps"])
-    (final,) = uploads(video)  # plain audio is never uploaded: it stays in the private repository
+    final, tracks, subtitles = uploads(video)
     assert final["if"] == "inputs.upload_video" and final["with"]["path"] == "out/video/episode.mp4"
-    assert "${{ inputs.episode }}" in final["with"]["name"]
+    # the audio tracks hold the voice, like the video: same switch
+    assert tracks["if"] == "inputs.upload_video && inputs.languages != ''"
+    assert tracks["with"]["path"] == "out/youtube/audio-tracks"
+    assert "if" not in subtitles and subtitles["with"]["path"] == "out/youtube/subtitles"
+    assert all("${{ inputs.episode }}" in step["with"]["name"] for step in (final, tracks, subtitles))
 
 
 def test_the_frames_are_shared_with_the_video_job_through_an_artifact():
@@ -154,6 +159,8 @@ def test_episode_is_passed_through_env_to_every_command():
         for step in job["steps"]:
             if step.get("run", "").startswith("python -m tuto_renderer"):
                 assert step["env"]["EPISODE"] == "${{ inputs.episode }}"
+                if not step["run"].strip().endswith("frames"):
+                    assert step["env"]["LANGUAGES"] == "${{ inputs.languages }}", step
 
 
 def test_validation_happens_before_anything_heavy():
@@ -165,7 +172,7 @@ def test_validation_happens_before_anything_heavy():
 def test_readme_documents_the_workflow_input():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "Render episode" in readme and "[number]-[slug]" in readme
-    for name in ("`episode`", "`voice`", "`regenerate`", "`approve`", "`upload_video`", "VOICE_GENERATOR_TOKEN",
+    for name in ("`episode`", "`languages`", "`voice`", "`regenerate`", "`approve`", "`upload_video`", "VOICE_GENERATOR_TOKEN",
                  "VOICE_CLONER_REPO", "Re-run failed jobs", "voice-cache", "review.html"):
         assert name in readme, name
 

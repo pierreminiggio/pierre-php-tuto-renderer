@@ -9,6 +9,11 @@ on:
         description: "Episode name, format [number]-[slug], e.g. 8-conditions"
         required: true
         type: string
+      languages:
+        description: "Extra audio tracks and subtitles besides French (codes separated by commas, e.g. en,de; empty: French only). Keep the same value on every run of an episode"
+        required: false
+        default: "en"
+        type: string
       voice:
         description: "Generate the voices that are not in the voice cache yet (one job per batch of 10 segments, run in parallel: a failed one can be re-run alone)"
         required: false
@@ -25,7 +30,7 @@ on:
         default: false
         type: boolean
       upload_video:
-        description: "Upload the finished video (episode.mp4) as an artifact. Only for a PRIVATE repository: artifacts of a public one can be downloaded by any signed-in GitHub user"
+        description: "Upload the finished video (episode.mp4) and the extra audio tracks as artifacts. Only for a PRIVATE repository: artifacts of a public one can be downloaded by any signed-in GitHub user"
         required: false
         default: true
         type: boolean
@@ -54,12 +59,14 @@ jobs:
       - name: Validate the episode
         env:
           EPISODE: ${{ inputs.episode }}
+          LANGUAGES: ${{ inputs.languages }}
         run: python -m tuto_renderer validate
 
       - name: List the voices to generate (the rest comes from the cache)
         id: plan
         env:
           EPISODE: ${{ inputs.episode }}
+          LANGUAGES: ${{ inputs.languages }}
           VOICE: ${{ inputs.voice }}
           REGENERATE: ${{ inputs.regenerate }}
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -107,6 +114,7 @@ jobs:
       - name: Generate this batch of voices
         env:
           EPISODE: ${{ inputs.episode }}
+          LANGUAGES: ${{ inputs.languages }}
           BATCH: ${{ toJSON(matrix.batch) }}
           GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
           VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
@@ -138,6 +146,7 @@ jobs:
         id: store
         env:
           EPISODE: ${{ inputs.episode }}
+          LANGUAGES: ${{ inputs.languages }}
           BATCHES: ${{ needs.prepare.outputs.batches }}
           REGENERATE: ${{ inputs.regenerate }}
           APPROVE: ${{ inputs.approve }}
@@ -171,6 +180,7 @@ jobs:
       - name: Fetch the approved voices from the cache
         env:
           EPISODE: ${{ inputs.episode }}
+          LANGUAGES: ${{ inputs.languages }}
           OUT_DIR: out
           GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
           VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
@@ -182,6 +192,7 @@ jobs:
       - name: Assemble the video
         env:
           EPISODE: ${{ inputs.episode }}
+          LANGUAGES: ${{ inputs.languages }}
           OUT_DIR: out
         run: python -m tuto_renderer video
 
@@ -191,4 +202,19 @@ jobs:
         with:
           name: video-${{ inputs.episode }}
           path: out/video/episode.mp4
+          if-no-files-found: error
+
+      - name: Upload the extra audio tracks
+        if: inputs.upload_video && inputs.languages != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-tracks-${{ inputs.episode }}
+          path: out/youtube/audio-tracks
+          if-no-files-found: error
+
+      - name: Upload the subtitles
+        uses: actions/upload-artifact@v4
+        with:
+          name: subtitles-${{ inputs.episode }}
+          path: out/youtube/subtitles
           if-no-files-found: error

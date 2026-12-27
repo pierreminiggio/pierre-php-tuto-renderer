@@ -17,7 +17,7 @@ from .cache import (
     APPROVED, CACHE_BRANCH, CacheError, VoiceCache, cache_key, jobs_to_generate, merge_generated, parse_stems,
     pending_jobs, unknown_stems,
 )
-from .episode import Episode, EpisodeError, load_episode
+from .episode import Episode, EpisodeError, load_episode, missing_translations, parse_languages
 from .github import GitHub, GitHubError
 from .render import Dumper, RenderError, Runner, render_animation, render_frames
 from .pointer import PointerError
@@ -51,10 +51,19 @@ def _check(env: Mapping[str, str], root: Path, out: Out) -> Episode | None:
         _error(["EPISODE is not set: give the episode name, e.g. 8-conditions"], out)
         return None
     try:
-        return load_episode(root, name)
+        episode = load_episode(root, name)
+        problems = missing_translations(episode, _languages(env))
     except EpisodeError as error:
-        _error(error.problems, out)
+        problems = error.problems
+    if problems:
+        _error(problems, out)
         return None
+    return episode
+
+
+def _languages(env: Mapping[str, str]) -> tuple[str, ...]:
+    """The extra languages of the run (LANGUAGES); _check reports those that cannot be used."""
+    return parse_languages(env.get("LANGUAGES") or "")
 
 
 def validate(env: Mapping[str, str], root: Path, out: Out) -> int:
@@ -128,7 +137,7 @@ def plan(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None = N
     if context is None:
         return 1
     episode, client, private_repo = context
-    jobs = plan_jobs(episode)
+    jobs = plan_jobs(episode, _languages(env))
     regenerate = parse_stems(env.get("REGENERATE") or "")
     unknown = unknown_stems(jobs, regenerate)
     if unknown:
@@ -168,7 +177,7 @@ def voice(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
     if not text:
         return _error(["BATCH is not set: it takes the batch of the matrix"], out)
     try:
-        batch = batch_from_payload(plan_jobs(episode), json.loads(text))
+        batch = batch_from_payload(plan_jobs(episode, _languages(env)), json.loads(text))
     except (ValueError, KeyError, TypeError) as error:
         return _error([f"BATCH is not a batch of {episode.name}: {error}"], out)
     try:
@@ -194,7 +203,7 @@ def store(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
     if context is None:
         return 1
     episode, client, private_repo = context
-    jobs = plan_jobs(episode)
+    jobs = plan_jobs(episode, _languages(env))
     batches = _batches(env, jobs, out)
     if batches is None:
         return 1
@@ -266,7 +275,7 @@ def fetch(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None) -
     if context is None:
         return 1
     episode, client, private_repo = context
-    jobs = plan_jobs(episode)
+    jobs = plan_jobs(episode, _languages(env))
     voice_name = _voice_name(env)
     cache = VoiceCache(client, private_repo)
     try:
@@ -298,7 +307,7 @@ def video(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, f
     out_dir = Path(env.get("OUT_DIR") or "out")
     ffmpeg = ffmpeg or shutil.which("ffmpeg")
     try:
-        result = build_video(episode, out_dir, runner=runner, probe=probe, ffmpeg=ffmpeg)
+        result = build_video(episode, out_dir, runner=runner, probe=probe, ffmpeg=ffmpeg, languages=_languages(env))
     except VideoError as error:
         return _error(error.problems, out)
     minutes, seconds = divmod(round(result.total_seconds), 60)

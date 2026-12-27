@@ -1,7 +1,8 @@
 """How a narration line is spoken: file names, symbols and programming keywords.
 
-The voice generator speaks one language per run, so a line is cut into segments: French for the
-sentence, English for the keywords (if, else, true...). Pure code.
+The voice generator speaks one language per run, so a line is cut into segments: the language of the
+sentence, and English for the keywords (if, else, true...). An English sentence needs no cut. Code symbols are
+spelled out in French and in English; in the other languages, write them in words. Pure code.
 """
 from __future__ import annotations
 
@@ -17,6 +18,13 @@ SYMBOLS = (
     (">=", "supérieur ou égal"), ("<=", "inférieur ou égal"), ("&&", "et"), ("||", "ou"),
     ("=", "égal"), (">", "supérieur à"), ("<", "inférieur à"), ("$", "dollar "),
 )
+ENGLISH_SYMBOLS = {
+    "!==": "exclamation mark double equals", "===": "triple equals", "!=": "exclamation mark equals",
+    "==": "double equals", ">=": "greater than or equal to", "<=": "less than or equal to", "&&": "and",
+    "||": "or", "=": "equals", ">": "greater than", "<": "less than", "$": "dollar ",
+}
+SPOKEN_SYMBOLS = {"fr": dict(SYMBOLS), "en": ENGLISH_SYMBOLS}
+FILE_DOT = {"fr": "point", "en": "dot"}
 _SYMBOL = re.compile("|".join(re.escape(symbol) for symbol, _ in SYMBOLS))
 _FILE = re.compile(r"\b([A-Za-z0-9_-]+)\.(php|txt|json|html|js|css|md)\b")
 _KEYWORD = re.compile(r"(?<![\w$])(" + "|".join(ENGLISH_KEYWORDS) + r")(?![\w])")
@@ -35,29 +43,41 @@ def _code_span(span: str) -> str:
     return span.replace("(", " ").replace(")", " ")
 
 
-def _symbols(text: str) -> str:
-    spoken = dict(SYMBOLS)
-    return _SYMBOL.sub(lambda match: f" {spoken[match.group(0)]} " if match.group(0) != "$" else " dollar ", text)
+def _symbols(text: str, language: str) -> str:
+    spoken = SPOKEN_SYMBOLS.get(language, {"$": "dollar "})
+
+    def say(match: re.Match) -> str:
+        symbol = match.group(0)
+        if symbol == "$":
+            return " dollar "
+        return f" {spoken[symbol]} " if symbol in spoken else symbol
+
+    return _SYMBOL.sub(say, text)
 
 
-def speak(line: str) -> list[Segment]:
-    text = _FILE.sub(lambda m: f"{m.group(1)} point {m.group(2).upper()}", line.strip())
+def speak(line: str, language: str = "fr") -> list[Segment]:
+    text = line.strip()
+    if language in FILE_DOT:
+        text = _FILE.sub(lambda m: f"{m.group(1)} {FILE_DOT[language]} {m.group(2).upper()}", text)
     text = _QUOTED.sub(lambda m: " " + _code_span(m.group(1) if m.group(1) is not None else m.group(2)) + " ", text)
-    text = _symbols(text)
+    text = _symbols(text, language)
     text = re.sub(r"dollar\s+", "dollar ", text)
+
+    if language == "en":  # the keywords are said by the same voice: only their spelling changes
+        text = _KEYWORD.sub(lambda m: SPOKEN_KEYWORD.get(m.group(1), m.group(1)), text)
 
     pieces: list[tuple[str, str]] = []
     position = 0
-    for match in _KEYWORD.finditer(text):
-        pieces.append(("fr", text[position:match.start()]))
+    for match in _KEYWORD.finditer(text) if language != "en" else ():
+        pieces.append((language, text[position:match.start()]))
         pieces.append(("en", SPOKEN_KEYWORD.get(match.group(1), match.group(1))))
         position = match.end()
-    pieces.append(("fr", text[position:]))
+    pieces.append((language, text[position:]))
 
     segments: list[list[str]] = []
     for lang, piece in pieces:
         piece = re.sub(r"\s+([.,;])", r"\1", re.sub(r"\s+", " ", piece)).strip(" ,")
-        if lang == "fr" and not _HAS_WORD.search(piece):
+        if lang != "en" and not _HAS_WORD.search(piece):
             continue  # only spaces or punctuation between two keywords
         if segments and segments[-1][0] == lang:
             segments[-1][1] += " " + piece

@@ -76,3 +76,9 @@ def test_frame_levels_of_a_tone_and_of_silence():
     assert len(found) == pytest.approx(200, abs=3)
     assert found[50] == pytest.approx(20 * math.log10(8000 / math.sqrt(2) / 32768), abs=0.5)
     assert found[150] < -90
+
+
+def test_a_whole_sentence_in_another_language_is_not_taken_for_a_keyword():
+    sentence = levels((0.6, SPEECH), (0.2, SILENCE), (0.9, SPEECH), (0.2, SILENCE))
+    assert cut_point(sentence, "I open a code editor.", "en", keyword=False) is None
+    assert cut_point(sentence, "if", "en") is not None

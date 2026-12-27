@@ -7,9 +7,17 @@
     {
       "id": "intro",
       "narration": [
+        "Et salut à toutes et à tous, c'est Pierre ! Et aujourd'hui on se retrouve pour un tutoriel sur les conditions en PHP.",
         "J'ouvre un éditeur de code",
         "Et je crée un fichier index.php."
       ],
+      "translations": {
+        "en": [
+          "Hi everyone, this is Pierre! And today we're back with a tutorial about conditions in PHP.",
+          "I open a code editor",
+          "And I create an index.php file."
+        ]
+      },
       "left": {
         "type": "tutorials"
       },
@@ -40,7 +48,7 @@
       },
       "pointer": [
         {
-          "at": 1,
+          "at": 2,
           "band": "middle",
           "line": 1
         }
@@ -52,6 +60,12 @@
         "Moi ce que je veux faire c'est que mon programme réagisse différemment selon une valeur.",
         "Pour l'exemple, je crée une variable \"$age\" et je lui mets 20."
       ],
+      "translations": {
+        "en": [
+          "What I want is for my program to react differently depending on a value.",
+          "For the example, I create a variable \"$age\" and I set it to 20."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -79,6 +93,12 @@
         "Ce que je veux, c'est afficher un message différent si la personne est majeure ou non.",
         "Pour faire ça j'écris \"if\", et entre parenthèses je mets la condition : \"$age >= 18\"."
       ],
+      "translations": {
+        "en": [
+          "What I want is to display a different message depending on whether the person is an adult or not.",
+          "To do that I write \"if\", and between parentheses I put the condition: \"$age >= 18\"."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -107,6 +127,11 @@
       "narration": [
         "Ensuite j'ouvre des accolades, et à l'intérieur je mets le code qui sera exécuté seulement si la condition est vraie : echo \"Tu es majeur\"."
       ],
+      "translations": {
+        "en": [
+          "Then I open curly braces, and inside I put the code that only runs if the condition is true: echo \"You are an adult\"."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -138,6 +163,12 @@
         "Si j'exécute,",
         "on voit bien le message."
       ],
+      "translations": {
+        "en": [
+          "If I run it,",
+          "we can see the message."
+        ]
+      },
       "middle": {
         "type": "terminal",
         "entries": [
@@ -163,6 +194,11 @@
       "narration": [
         "Maintenant je change l'âge pour 15."
       ],
+      "translations": {
+        "en": [
+          "Now I change the age to 15."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -194,6 +230,12 @@
         "Et si j'exécute,",
         "il ne se passe rien."
       ],
+      "translations": {
+        "en": [
+          "And if I run it,",
+          "nothing happens."
+        ]
+      },
       "middle": {
         "type": "terminal",
         "entries": [
@@ -224,6 +266,12 @@
         "Du coup j'ajoute un \"else\", qui veut dire \"sinon\".",
         "Le code qui est dans le else sera exécuté quand la condition est fausse."
       ],
+      "translations": {
+        "en": [
+          "So I add an \"else\", which means \"otherwise\".",
+          "The code inside the else runs when the condition is false."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -271,6 +319,12 @@
         "Si j'exécute à nouveau,",
         "on voit bien le message \"Tu es mineur\"."
       ],
+      "translations": {
+        "en": [
+          "If I run it again,",
+          "we can see the message \"Tu es mineur\", which means you are a minor."
+        ]
+      },
       "middle": {
         "type": "terminal",
         "entries": [
@@ -306,6 +360,11 @@
       "narration": [
         "On peut aussi enchaîner plusieurs conditions avec un \"elseif\"."
       ],
+      "translations": {
+        "en": [
+          "We can also chain several conditions with an \"elseif\"."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -346,6 +405,11 @@
       "narration": [
         "Par exemple, je vérifie d'abord si l'âge est plus petit que 0, et dans ce cas j'affiche \"Âge invalide\"."
       ],
+      "translations": {
+        "en": [
+          "For example, I first check whether the age is less than 0, and in that case I display \"Âge invalide\", for invalid age."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -381,6 +445,12 @@
         "PHP teste les conditions dans l'ordre, et il s'arrête à la première qui est vraie.",
         "Ce qui fait que le else, lui, ne s'exécute que si aucune des conditions avant n'était vraie."
       ],
+      "translations": {
+        "en": [
+          "PHP tests the conditions in order, and stops at the first one that is true.",
+          "Which means the else only runs if none of the conditions before it was true."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -428,6 +498,15 @@
         "\"plus petit ou égal\".",
         "Pour tester si deux valeurs sont égales on utilise \"==\", et pour tester si elles sont différentes, \"!=\"."
       ],
+      "translations": {
+        "en": [
+          "To compare, we have the operators \"greater than\",",
+          "\"less than\",",
+          "\"greater than or equal to\",",
+          "\"less than or equal to\".",
+          "To test whether two values are equal we use \"==\", and to test whether they are different, \"!=\"."
+        ]
+      },
       "right": {
         "type": "doc",
         "url": "php.net/manual/fr/language.operators.comparison.php",
@@ -476,6 +555,11 @@
       "narration": [
         "Attention : un seul \"égal\" c'est pour mettre une valeur dans une variable, pas pour comparer."
       ],
+      "translations": {
+        "en": [
+          "Careful: a single \"equals\" sign puts a value into a variable, it does not compare."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -507,6 +591,11 @@
       "narration": [
         "Il existe aussi \"===\", qui compare la valeur et aussi le type."
       ],
+      "translations": {
+        "en": [
+          "There is also \"===\", which compares the value and also the type."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -542,6 +631,11 @@
       "narration": [
         "Par exemple, si je compare le texte \"5\" avec le nombre 5, avec \"==\" c'est vrai, mais avec \"===\" c'est faux."
       ],
+      "translations": {
+        "en": [
+          "For example, if I compare the text \"5\" with the number 5, with \"==\" it's true, but with \"===\" it's false."
+        ]
+      },
       "middle": {
         "type": "terminal",
         "entries": [
@@ -567,6 +661,11 @@
       "narration": [
         "C'est pour ça qu'on recommande d'utiliser \"===\" le plus souvent possible."
       ],
+      "translations": {
+        "en": [
+          "That's why it's recommended to use \"===\" as often as possible."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -599,6 +698,12 @@
         "Et en fait une comparaison, c'est juste une valeur qui est soit \"true\", soit \"false\".",
         "Si je fais un var_dump de \"18 >= 18\","
       ],
+      "translations": {
+        "en": [
+          "And in fact a comparison is just a value that is either \"true\" or \"false\".",
+          "If I do a var_dump of \"18 >= 18\","
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [
@@ -642,6 +747,11 @@
       "narration": [
         "on voit bien \"bool(true)\"."
       ],
+      "translations": {
+        "en": [
+          "we can see \"bool(true)\"."
+        ]
+      },
       "middle": {
         "type": "terminal",
         "entries": [
@@ -667,6 +777,12 @@
         "Dans cet exemple j'ai écrit l'âge directement dans le code, mais on peut aussi le demander à l'utilisateur dans la console.",
         "J'ai posté un tutoriel à ce sujet, le lien est disponible dans la description."
       ],
+      "translations": {
+        "en": [
+          "In this example I wrote the age directly in the code, but we can also ask the user for it in the console.",
+          "I posted a tutorial about that, the link is in the description."
+        ]
+      },
       "middle": {
         "type": "code",
         "tabs": [

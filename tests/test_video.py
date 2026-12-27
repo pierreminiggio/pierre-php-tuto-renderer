@@ -280,3 +280,84 @@ def test_real_ffmpeg_builds_a_full_hd_video_with_typing_and_a_pointer(tmp_path):
         ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0",
          str(result.video)], capture_output=True, text=True, check=True)
     assert audio_probe.stdout.strip() == "aac"
+
+
+def bilingual() -> Episode:
+    steps = tuple(Step(s.id, s.narration, None, None, None,
+                       translations={"en": [f"{s.id} {n}" for n in range(len(s.narration))]}) for s in STEPS)
+    return Episode(number=8, slug="conditions", title="t", title_file="t.txt", steps=steps)
+
+
+def bilingual_inputs(tmp_path):
+    out = make_inputs(tmp_path)
+    for name in ("step-01-intro-l1s1", "step-02-type-l1s1", "step-02-type-l2s1", "step-03-end-l1s1"):
+        (out / "audio" / f"{name}.en.mp3").write_bytes(b"mp3")
+    return out
+
+
+class TestLanguageTracks:
+    def test_a_line_lasts_as_long_as_its_longest_language_and_starts_together(self, tmp_path):
+        clips = plan_clips(bilingual(), bilingual_inputs(tmp_path),
+                           probe=lambda p: 5.0 if p.name.endswith(".en.mp3") else 1.0, languages=("en",))
+        clip = clips[0]
+        assert clip.duration == pytest.approx(LEAD_SECONDS + 5.0 + TAIL_SECONDS)
+        assert [s.start for s in clip.tracks["en"]] == [s.start for s in clip.segments]
+        assert clips[1].line_starts[1] == pytest.approx(LEAD_SECONDS + 5.0 + LINE_GAP_SECONDS)
+
+    def test_a_missing_translated_voice_is_reported(self, tmp_path):
+        with pytest.raises(VideoError, match="l1s1.en.mp3"):
+            plan_clips(bilingual(), make_inputs(tmp_path), probe=lambda p: 1.0, languages=("en",))
+
+    def test_the_audio_track_and_the_subtitles_of_each_language(self, tmp_path):
+        out = bilingual_inputs(tmp_path)
+        calls = []
+
+        def runner(argv):
+            calls.append(argv)
+            Path(argv[-1]).write_bytes(b"x")
+            return 0
+
+        def probe(path):
+            return 3.0 if path.suffix == ".mp4" else 1.0
+
+        build_video(bilingual(), out, runner=runner, probe=probe, ffmpeg="ffmpeg", languages=("en",))
+        youtube = out / "youtube"
+        assert sorted(p.relative_to(youtube).as_posix() for p in youtube.rglob("*") if p.is_file()) == [
+            "audio-tracks/en.m4a", "subtitles/en.sbv", "subtitles/fr.sbv"]
+        # each step of a track lasts exactly as long as the rendered clip of the video
+        wavs = [c for c in calls if c[-1].endswith(".en.wav")]
+        assert [c[c.index("-t") + 1] for c in wavs] == ["3.000"] * 3
+        english = (youtube / "subtitles" / "en.sbv").read_text(encoding="utf-8")
+        assert "type 1" in english and "0:00:03.250," in english  # second step: after the first clip
+        assert "Et je tape." in (youtube / "subtitles" / "fr.sbv").read_text(encoding="utf-8")
+
+    def test_french_subtitles_are_written_even_without_extra_language(self, tmp_path):
+        out = make_inputs(tmp_path)
+
+        def runner(argv):
+            Path(argv[-1]).write_bytes(b"x")
+            return 0
+
+        build_video(episode(), out, runner=runner, probe=lambda p: 2.0, ffmpeg="ffmpeg")
+        assert (out / "youtube" / "subtitles" / "fr.sbv").is_file()
+        assert not (out / "youtube" / "audio-tracks").exists()
+
+
+@needs_ffmpeg
+def test_real_ffmpeg_audio_tracks_are_as_long_as_the_video(tmp_path):
+    out = tmp_path / "out"
+    (out / "audio").mkdir(parents=True)
+    (out / "frames").mkdir()
+    (out / "states" / "step-02-type").mkdir(parents=True)
+    for step in ANIMATION["steps"]:
+        for beat in step["beats"]:
+            _ffmpeg("-f", "lavfi", "-i", "color=c=0x202030:s=1920x1080", "-frames:v", "1", str(out / beat["frame"]))
+    english = ["step-01-intro-l1s1.en", "step-02-type-l1s1.en", "step-02-type-l2s1.en", "step-03-end-l1s1.en"]
+    for name in AUDIO + english:
+        _ffmpeg("-f", "lavfi", "-i", f"sine=frequency=440:duration={1.3 if name in english else 0.7}",
+                "-c:a", "libmp3lame", str(out / "audio" / f"{name}.mp3"))
+    (out / "animation.json").write_text(json.dumps(ANIMATION), encoding="utf-8")
+
+    result = build_video(bilingual(), out, languages=("en",))
+    track = out / "youtube" / "audio-tracks" / "en.m4a"
+    assert ffprobe_seconds(track) == pytest.approx(ffprobe_seconds(result.video), abs=0.1)

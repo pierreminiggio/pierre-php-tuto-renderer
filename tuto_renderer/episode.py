@@ -7,8 +7,11 @@ from __future__ import annotations
 import copy
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Sequence
+
+from .languages import BASE_LANGUAGE, EXTRA_LANGUAGES, split_languages
 
 FIRST_EPISODE_NUMBER = 8  # 7 episodes were published before this repository existed
 
@@ -37,6 +40,10 @@ class Step:
     right: dict | None
     pointer: tuple | None = None  # where the mouse goes: [{"band", "line" | "target", "at"}]
     type_line: int | None = None  # narration line (1-based) during which the typing happens
+    translations: dict[str, list[str]] = field(default_factory=dict)  # language -> one line per narration line
+
+    def lines(self, language: str) -> list[str]:
+        return self.narration if language == BASE_LANGUAGE else self.translations[language]
 
 
 @dataclass(frozen=True)
@@ -72,6 +79,39 @@ def parse_episode_name(name: str) -> tuple[int, str]:
     if number < FIRST_EPISODE_NUMBER:
         raise EpisodeError(f"episode: number must be at least {FIRST_EPISODE_NUMBER}, got {number}")
     return number, match.group(2)
+
+
+def parse_languages(text: str) -> tuple[str, ...]:
+    languages = split_languages(text)
+    unknown = [code for code in languages if code not in EXTRA_LANGUAGES]
+    if unknown:
+        raise EpisodeError(f"languages: {', '.join(unknown)} cannot be spoken (choose among {', '.join(EXTRA_LANGUAGES)})")
+    return languages
+
+
+def missing_translations(episode: Episode, languages: Sequence[str]) -> list[str]:
+    """One problem per language that some steps are not translated into."""
+    problems = []
+    for language in languages:
+        missing = [step.id for step in episode.steps if language not in step.translations]
+        if missing:
+            problems.append(f"languages: no '{language}' translation for the step(s) {', '.join(missing)}")
+    return problems
+
+
+def _check_translations(label: str, raw, lines: int, problems: list[str]) -> dict[str, list[str]]:
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        problems.append(f"{label}: translations must be an object, language -> lines")
+        return {}
+    for language, translated in raw.items():
+        if language not in EXTRA_LANGUAGES:
+            problems.append(f"{label}: translations: '{language}' cannot be spoken")
+        elif (not isinstance(translated, list) or len(translated) != lines
+                or not all(isinstance(line, str) and line.strip() for line in translated)):
+            problems.append(f"{label}: translations.{language} must have one line per narration line ({lines})")
+    return raw
 
 
 def episode_dir(root: Path, name: str) -> Path:
@@ -162,6 +202,7 @@ def load_episode(root: Path, name: str) -> Episode:
                                           and 1 <= type_line <= len(narration)):
             problems.append(f"{label}: type_line must be a line of the narration (1 to {len(narration)})")
             type_line = None
+        translations = _check_translations(label, raw.get("translations"), len(narration), problems)
         bands = {}
         for band in BANDS:
             if band in raw:
@@ -171,7 +212,8 @@ def load_episode(root: Path, name: str) -> Episode:
             for band in BANDS:
                 if raw.get(band) is None:
                     problems.append(f"first step must define the {band} band")
-        steps.append(Step(id=str(step_id), narration=narration, pointer=pointer, type_line=type_line, **bands))
+        steps.append(Step(id=str(step_id), narration=narration, pointer=pointer, type_line=type_line,
+                          translations=translations, **bands))
 
     if problems:
         raise EpisodeError(problems)

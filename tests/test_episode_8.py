@@ -1,4 +1,5 @@
 """The real episode 8 must always be valid and fit on screen."""
+import re
 from pathlib import Path
 
 from tuto_renderer.episode import load_episode, resolve_steps
@@ -59,7 +60,8 @@ def test_active_and_highlighted_lines_exist():
 def test_the_episode_is_standalone():
     """Basics tutorials do not depend on other episodes: at most one pointer to another one."""
     episode, _ = steps()
-    pointers = [line for step in episode.steps for line in step.narration if "tutoriel" in line.lower()]
+    spoken = [line for step in episode.steps for line in step.narration][1:]  # the greeting announces this tutorial
+    pointers = [line for line in spoken if "tutoriel" in line.lower()]
     assert len(pointers) <= 1
 
 
@@ -80,13 +82,18 @@ def test_the_outro_points_to_the_description_for_the_other_tutorial():
     assert not any("j'ai fait un tutoriel" in line.lower() for step in episode.steps for line in step.narration)
 
 
+def _symbols_left(text):
+    text = re.sub(r"!(?=\s|$)", "", text)  # the exclamation mark of a sentence is not code
+    return any(symbol in text for symbol in "$=<>!&|(){}")
+
+
 def test_nothing_is_left_unspeakable():
     """No symbol is read by the voice as it is, and the keywords are spoken in English."""
     from tuto_renderer.voice import plan_jobs
     episode, _ = steps()
     jobs = plan_jobs(episode)
     for job in jobs:
-        assert not any(symbol in job.text for symbol in "$=<>!&|(){}"), job.text
+        assert not _symbols_left(job.text), job.text
         assert ".php" not in job.text and ".txt" not in job.text, job.text
     english = {job.text.rstrip(".") for job in jobs if job.lang == "en"}
     assert {"if", "else", "else if", "true", "false", "echo"} <= {w for text in english for w in [text] if len(text.split()) <= 2}
@@ -154,3 +161,19 @@ def test_the_operators_are_said_one_per_line_so_that_the_pauses_fall_on_the_comm
     assert len(set(places)) == 4
     assert all(lines[n].endswith(",") for n in places[:3])
     assert not any("différent de" in line for line in lines) and any('"!="' in line for line in lines)
+
+
+def test_the_video_opens_with_the_greeting():
+    episode, _ = steps()
+    assert episode.steps[0].narration[0] == (
+        "Et salut à toutes et à tous, c'est Pierre ! Et aujourd'hui on se retrouve pour un tutoriel sur les "
+        "conditions en PHP.")
+
+
+def test_episode_8_is_translated_in_english_and_speakable():
+    from tuto_renderer.episode import missing_translations
+    from tuto_renderer.voice import plan_jobs
+    episode, _ = steps()
+    assert missing_translations(episode, ("en",)) == []
+    for job in plan_jobs(episode, ("en",)):
+        assert not _symbols_left(job.text), job.text
