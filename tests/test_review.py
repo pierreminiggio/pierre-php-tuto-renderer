@@ -5,8 +5,11 @@ import json
 import re
 import zipfile
 
+import pytest
+
 from tests.test_voice import E, I, R, episode
 from tuto_renderer.episode import Episode, Step
+from tuto_renderer.render import RenderError, _dump, dump_argv, find_chrome
 from tuto_renderer.review import ReviewItem, build_review, render_html, tail_warning
 from tuto_renderer.voice import VoiceJob, plan_jobs
 
@@ -63,6 +66,93 @@ class TestBundle:
 
     def test_the_page_loads_nothing_from_the_internet(self):
         assert not re.search(r"https?://", render_html(episode(), items()))
+
+
+# Replaces the real playback of the page: play() and pause() only change a flag and, like a browser, send their event
+# later. finish(i) is the end of voice i. The scenario writes what it saw in <pre id="result">.
+PLAYER_STUB = """
+<script>
+const audios = [...document.querySelectorAll("audio")], log = [];
+const later = () => new Promise(done => setTimeout(done, 10));
+const emit = (audio, name) => setTimeout(() => audio.dispatchEvent(new Event(name)), 0);
+audios.forEach((audio, i) => {
+  let paused = true, time = 0;
+  Object.defineProperty(audio, "paused", {get: () => paused});
+  Object.defineProperty(audio, "currentTime", {get: () => time, set: value => { time = value; }});
+  audio.play = () => {
+    if (paused) { paused = false; log.push(i); emit(audio, "play"); }
+    return Promise.resolve();
+  };
+  audio.pause = () => { if (!paused) { paused = true; emit(audio, "pause"); } };
+});
+const playing = () => audios.map((a, i) => a.paused ? null : i).filter(i => i !== null);
+const click = async i => { audios[i].play(); await later(); };
+const finish = async i => { audios[i].pause(); emit(audios[i], "ended"); await later(); };
+const button = () => document.getElementById("play-all");
+const press = async () => { button().click(); await later(); };
+(async () => {
+  const seen = await (async () => { __SCENARIO__ })();
+  const result = document.createElement("pre");
+  result.id = "result";
+  result.textContent = JSON.stringify(seen);
+  document.body.appendChild(result);
+})();
+</script></body>"""
+
+
+class TestPlayback:
+    """The page in a real Chrome (skipped without one), with three voices."""
+
+    def play(self, tmp_path, scenario):
+        try:
+            chrome = find_chrome()
+        except RenderError:
+            pytest.skip("no Chrome installed")
+        page = tmp_path / "review.html"
+        stub = PLAYER_STUB.replace("__SCENARIO__", scenario)
+        page.write_text(render_html(episode(), items()).replace("</body>", stub), encoding="utf-8")
+        dom = _dump(dump_argv(chrome, page, tmp_path / "profile"))
+        found = re.search(r'<pre id="result">(.*?)</pre>', dom, re.S)
+        assert found, "the scenario did not finish"
+        return json.loads(found.group(1))
+
+    def test_playing_a_voice_plays_only_that_one(self, tmp_path):
+        seen = self.play(tmp_path, "await click(0); await finish(0); return {log, playing: playing()};")
+        assert seen == {"log": [0], "playing": []}
+
+    def test_starting_a_voice_stops_the_one_being_played(self, tmp_path):
+        seen = self.play(tmp_path, "await click(0); await click(2); return playing();")
+        assert seen == [2]
+
+    def test_play_all_plays_every_voice_in_order_from_the_top(self, tmp_path):
+        seen = self.play(tmp_path, """
+            const labels = [button().textContent];
+            await press(); labels.push(button().textContent);
+            await finish(0); await finish(1); await finish(2);
+            labels.push(button().textContent);
+            return {log, labels, playing: playing()};""")
+        assert seen == {"log": [0, 1, 2], "labels": ["Play all", "Stop", "Play all"], "playing": []}
+
+    def test_stop_ends_play_all(self, tmp_path):
+        seen = self.play(tmp_path, """
+            await press(); await finish(0); await press();
+            return {log, label: button().textContent, playing: playing()};""")
+        assert seen == {"log": [0, 1], "label": "Play all", "playing": []}
+
+    def test_playing_another_voice_ends_play_all(self, tmp_path):
+        seen = self.play(tmp_path, """
+            await press(); await click(2); await finish(2);
+            return {log, label: button().textContent, playing: playing()};""")
+        assert seen == {"log": [0, 2], "label": "Play all", "playing": []}
+
+    def test_play_all_starts_each_voice_at_its_beginning(self, tmp_path):
+        seen = self.play(tmp_path, """
+            audios[0].currentTime = 3; audios[1].currentTime = 2;
+            await press();
+            const first = audios[0].currentTime;
+            await finish(0);
+            return [first, audios[1].currentTime];""")
+        assert seen == [0, 0]
 
 
 class TestTailWarning:

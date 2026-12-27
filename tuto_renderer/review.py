@@ -76,7 +76,7 @@ button{padding:.45rem .9rem;border-radius:6px;border:0;background:#5b8def;color:
 <h1 id="title">Voice review</h1>
 <p class="help">Listen to each voice. Tick <b>Bad</b> on the ones to redo (tails, noise, wrong word). Then run the workflow
 again with the list below as <b>regenerate</b>, and tick <b>approve</b> to approve all the other voices of the episode.</p>
-<label><input type="checkbox" id="next" checked> play the next voice automatically</label>
+<button id="play-all" type="button">Play all</button>
 <div id="rows"></div>
 <div class="bar"><div id="count"></div>
 <textarea id="out" readonly placeholder="regenerate: (no bad voice)"></textarea>
@@ -86,7 +86,17 @@ again with the list below as <b>regenerate</b>, and tick <b>approve</b> to appro
 const data = JSON.parse(document.getElementById("data").textContent);
 document.getElementById("title").textContent = "Voice review: " + data.episode;
 const rows = document.getElementById("rows"), out = document.getElementById("out");
-const bad = new Set();
+const bad = new Set(), players = [];
+let playingAll = null;  // index of the voice "Play all" is on, null when it is off
+function setPlayingAll(index) {
+  playingAll = index;
+  document.getElementById("play-all").textContent = index === null ? "Play all" : "Stop";
+}
+function playFrom(index) {
+  setPlayingAll(index);
+  players[index].currentTime = 0;
+  players[index].play();
+}
 function refresh() {
   const list = data.items.map(i => i.stem).filter(s => bad.has(s));
   out.value = list.join(",");
@@ -123,9 +133,14 @@ data.items.forEach((item, index) => {
   audio.controls = true;
   audio.preload = "none";
   audio.src = item.audio;
+  players.push(audio);
+  audio.addEventListener("play", () => {
+    players.forEach(other => { if (other !== audio) other.pause(); });
+    if (index !== playingAll) setPlayingAll(null);  // a voice picked by hand ends "Play all"
+  });
   audio.addEventListener("ended", () => {
-    const next = document.querySelectorAll("audio")[index + 1];
-    if (next && document.getElementById("next").checked) next.play();
+    if (index !== playingAll) return;
+    if (index + 1 < players.length) playFrom(index + 1); else setPlayingAll(null);
   });
   const label = document.createElement("label");
   const box = document.createElement("input");
@@ -139,6 +154,11 @@ data.items.forEach((item, index) => {
   controls.append(audio, label);
   row.appendChild(controls);
   rows.appendChild(row);
+});
+document.getElementById("play-all").addEventListener("click", () => {
+  if (playingAll === null) { if (players.length) playFrom(0); return; }
+  players[playingAll].pause();
+  setPlayingAll(null);
 });
 document.getElementById("copy").addEventListener("click", () => {
   out.select();
