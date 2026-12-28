@@ -224,3 +224,60 @@ class TestFilter:
             await press(); toggle().click(); await later();
             return [button().textContent, playing()];""")
         assert seen == ["Play all", []]
+
+
+class TestValidateOneByOne:
+    """One voice at a time with thumbs up or down, in a real Chrome."""
+
+    SEEN = TestFilter.SEEN + """
+        const byId = id => document.getElementById(id);
+        const tap = async id => { byId(id).click(); await later(); };
+        const list = () => byId('out').value;
+        const panel = () => [byId('validate-panel').hidden, byId('validate-progress').textContent];
+    """
+    play = TestPlayback.play
+
+    def see(self, tmp_path, scenario, shown_items=None):
+        return self.play(tmp_path, self.SEEN + scenario, shown_items or items())
+
+    def test_each_voice_plays_by_itself_and_a_choice_moves_to_the_next(self, tmp_path):
+        seen = self.see(tmp_path, """
+            const first = byId('validate-panel').hidden;
+            await tap('validate'); const one = [panel(), playing()];
+            await tap('thumb-down'); const two = [panel(), playing(), list()];
+            await tap('thumb-up'); return [first, one, two, playing(), list()];""")
+        assert seen == [True, [[False, "1 of 3"], [0]], [[False, "2 of 3"], [1], I], [2], I]
+
+    def test_the_end_is_announced_once_every_voice_has_a_choice(self, tmp_path):
+        seen = self.see(tmp_path, """
+            await tap('validate'); await tap('thumb-down'); await tap('thumb-up'); await tap('thumb-down');
+            return [byId('validate-done').textContent, byId('validate-current').hidden, byId('restart').hidden,
+                    playing(), list()];""")
+        assert seen == ["You checked all 3 recordings: 2 to regenerate.", True, False, [], f"{I},{E}"]
+
+    def test_restart_clears_the_choices_and_starts_again(self, tmp_path):
+        seen = self.see(tmp_path, """
+            await tap('validate'); await tap('thumb-down'); await tap('thumb-up'); await tap('thumb-up');
+            await tap('restart');
+            return [panel(), playing(), list(), byId('validate-current').hidden, byId('restart').hidden];""")
+        assert seen == [[False, "1 of 3"], [0], "", False, True]
+
+    def test_only_the_displayed_voices_are_cycled_through(self, tmp_path):
+        seen = self.see(tmp_path, """
+            await tap('validate'); const one = [panel(), playing()];
+            await tap('thumb-down');
+            return [one, byId('validate-done').textContent, list()];""", marked_items())
+        assert seen == [[[False, "1 of 1"], [1]], "You checked all 1 recording: 1 to regenerate.", R]
+
+    def test_changing_the_view_or_play_all_ends_the_validation(self, tmp_path):
+        seen = self.see(tmp_path, """
+            await tap('validate'); await tap('filter'); const filtered = [byId('validate-panel').hidden, playing()];
+            await tap('validate'); await tap('play-all');
+            return [filtered, byId('validate-panel').hidden];""", marked_items())
+        assert seen == [[True, []], True]
+
+    def test_the_validation_can_be_left_and_keeps_the_choices(self, tmp_path):
+        seen = self.see(tmp_path, """
+            await tap('validate'); await tap('thumb-down'); await tap('leave');
+            return [byId('validate-panel').hidden, playing(), list()];""")
+        assert seen == [True, [], I]
