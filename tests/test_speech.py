@@ -98,3 +98,7 @@ def test_marked_french_at_the_end_of_a_line_leaves_no_segment_of_punctuation():
 
 def test_the_marker_is_not_shown_in_the_written_text():
     assert shown('the message "{fr:Tu es mineur}".') == 'the message "Tu es mineur".'
+
+
+def test_the_punctuation_after_a_french_quote_stays_with_it():
+    assert speak("this is {fr:Pierre}! And today", "en") == [en("this is"), fr("Pierre!"), en("And today.")]

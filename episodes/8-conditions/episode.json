@@ -13,7 +13,7 @@
       ],
       "translations": {
         "en": [
-          "Hi everyone, this is Pierre! And today we're back with a tutorial about conditions in PHP.",
+          "Hi everyone, this is {fr:Pierre}! And today we're back with a tutorial about conditions in PHP.",
           "I open a code editor",
           "And I create an index.php file."
         ]
@@ -775,12 +775,14 @@
       "id": "outro",
       "narration": [
         "Dans cet exemple j'ai écrit l'âge directement dans le code, mais on peut aussi le demander à l'utilisateur dans la console.",
-        "J'ai posté un tutoriel à ce sujet, le lien est disponible dans la description."
+        "J'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.",
+        "C'était Pierre, merci d'avoir regardé ce tuto, et je vous dis à la prochaine !"
       ],
       "translations": {
         "en": [
           "In this example I wrote the age directly in the code, but we can also ask the user for it in the console.",
-          "I posted a tutorial about that, the link is in the description."
+          "I posted a tutorial about that, the link is in the description.",
+          "This was {fr:Pierre}, thanks for watching this tutorial, and see you next time!"
         ]
       },
       "middle": {

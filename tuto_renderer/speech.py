@@ -89,6 +89,10 @@ def speak(line: str, language: str = "fr") -> list[Segment]:
     segments: list[list[str]] = []
     for lang, piece in pieces:
         piece = re.sub(r"\s+([.,;])", r"\1", re.sub(r"\s+", " ", piece)).strip(" ,")
+        mark = re.match(r"[.!?…]+\s*", piece)
+        if mark and segments:  # the end of the sentence before the cut: it stays with it
+            segments[-1][1] += mark.group(0).strip()
+            piece = piece[mark.end():]
         if not _HAS_WORD.search(piece):
             continue  # only spaces or punctuation between two keywords
         if segments and segments[-1][0] == lang:

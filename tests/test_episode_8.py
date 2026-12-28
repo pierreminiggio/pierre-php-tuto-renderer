@@ -78,7 +78,7 @@ def test_the_title_file_starts_with_a_caret_and_a_space():
 
 def test_the_outro_points_to_the_description_for_the_other_tutorial():
     episode, _ = steps()
-    assert episode.steps[-1].narration[-1] == "J'ai posté un tutoriel à ce sujet, le lien est disponible dans la description."
+    assert episode.steps[-1].narration[-2] == "J'ai posté un tutoriel à ce sujet, le lien est disponible dans la description."
     assert not any("j'ai fait un tutoriel" in line.lower() for step in episode.steps for line in step.narration)
 
 
@@ -190,10 +190,25 @@ def test_the_french_messages_quoted_in_the_english_track_are_said_in_french():
     from tuto_renderer.voice import plan_jobs
     episode, _ = steps()
     french = {job.text.rstrip(".,") for job in plan_jobs(episode, ("en",)) if job.track == "en" and job.lang == "fr"}
-    assert french == {"Tu es majeur", "Tu es mineur", "Âge invalide"}
+    assert french == {"Tu es majeur", "Tu es mineur", "Âge invalide", "Pierre", "Pierre!"}
 
 
 def test_the_english_else_line_refers_to_the_conditions_in_the_plural():
     episode, _ = steps()
     lines = [line for step in episode.steps for line in step.translations["en"]]
     assert "Which means the else only runs if none of the conditions before were true." in lines
+
+
+def test_the_video_ends_with_the_goodbye():
+    episode, _ = steps()
+    last = episode.steps[-1]
+    assert last.narration[-1] == "C'était Pierre, merci d'avoir regardé ce tuto, et je vous dis à la prochaine !"
+    assert last.translations["en"][-1] == "This was {fr:Pierre}, thanks for watching this tutorial, and see you next time!"
+
+
+def test_pierre_is_said_in_french_in_the_english_track():
+    from tuto_renderer.voice import plan_jobs
+    episode, _ = steps()
+    said = [job for job in plan_jobs(episode, ("en",)) if job.track == "en" and "Pierre" in job.text]
+    assert len(said) == 2
+    assert all(job.lang == "fr" and job.text.rstrip(".,!") == "Pierre" for job in said)
