@@ -321,6 +321,29 @@ class TestStoreCommand:
         bundle = zipfile.ZipFile(io.BytesIO(github.branches[CACHE_BRANCH]["review/8-conditions.zip"]))
         assert sorted(bundle.namelist()) == ["audio/" + STEM + ".mp3", "review.html"]
 
+    def review_rows(self, github):
+        import io
+        import re
+        import zipfile
+        bundle = zipfile.ZipFile(io.BytesIO(github.branches[CACHE_BRANCH]["review/8-conditions.zip"]))
+        page = bundle.read("review.html").decode("utf-8")
+        data = re.search(r'<script type="application/json" id="data">(.*?)</script>', page, re.S).group(1)
+        return [(row["new"], row["approved"]) for row in json.loads(data)["items"]]
+
+    def test_the_review_says_that_a_voice_of_this_run_is_new(self, tmp_path):
+        write_episode(tmp_path)
+        github = Fake()
+        self.generated(github)
+        self.run_store(tmp_path, github)
+        assert self.review_rows(github) == [(True, False)]
+
+    def test_the_review_says_that_a_pending_voice_of_an_earlier_run_comes_from_the_cache(self, tmp_path):
+        write_episode(tmp_path)
+        github = Fake()
+        seed(github, tmp_path, status="pending")
+        self.run_store(tmp_path, github, BATCHES="[]")
+        assert self.review_rows(github) == [(False, False)]
+
     def test_the_releases_are_deleted_once_the_audio_is_in_the_cache(self, tmp_path):
         write_episode(tmp_path)
         github = Fake()

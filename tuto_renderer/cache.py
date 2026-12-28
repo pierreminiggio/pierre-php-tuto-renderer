@@ -111,15 +111,14 @@ def merge_generated(jobs: Sequence[VoiceJob], entries: dict[str, dict], generate
     return merged, audio
 
 
+def unique_jobs(jobs: Sequence[VoiceJob], voice: str) -> list[VoiceJob]:
+    """One job per key, in narration order."""
+    chosen: dict[str, VoiceJob] = {}
+    for job in jobs:
+        chosen.setdefault(cache_key(job, voice), job)
+    return list(chosen.values())
+
+
 def pending_jobs(jobs: Sequence[VoiceJob], entries: dict[str, dict], voice: str) -> list[VoiceJob]:
     """The voices that are not approved yet (not cached counts as not approved), once per key."""
-    seen: set[str] = set()
-    waiting = []
-    for job in jobs:
-        key = cache_key(job, voice)
-        if key in seen:
-            continue
-        seen.add(key)
-        if entries.get(key, {}).get("status") != APPROVED:
-            waiting.append(job)
-    return waiting
+    return [job for job in unique_jobs(jobs, voice) if entries.get(cache_key(job, voice), {}).get("status") != APPROVED]

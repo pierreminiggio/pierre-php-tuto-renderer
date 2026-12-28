@@ -103,14 +103,14 @@ const press = async () => { button().click(); await later(); };
 class TestPlayback:
     """The page in a real Chrome (skipped without one), with three voices."""
 
-    def play(self, tmp_path, scenario):
+    def play(self, tmp_path, scenario, shown_items=None):
         try:
             chrome = find_chrome()
         except RenderError:
             pytest.skip("no Chrome installed")
         page = tmp_path / "review.html"
         stub = PLAYER_STUB.replace("__SCENARIO__", scenario)
-        page.write_text(render_html(episode(), items()).replace("</body>", stub), encoding="utf-8")
+        page.write_text(render_html(episode(), shown_items or items()).replace("</body>", stub), encoding="utf-8")
         dom = _dump(dump_argv(chrome, page, tmp_path / "profile"))
         found = re.search(r'<pre id="result">(.*?)</pre>', dom, re.S)
         assert found, "the scenario did not finish"
@@ -178,3 +178,49 @@ class TestTailWarning:
 
     def test_a_decoder_that_finds_nothing_gives_no_warning(self):
         assert tail_warning(b"mp3", JOBS[I], self.decoder([])) is None
+
+
+def marked_items(new=(R,)):
+    return [ReviewItem(JOBS[s], b"x", new=s in new, approved=s not in new) for s in (I, R, E)]
+
+
+class TestNewAndCached:
+    def test_the_page_is_told_what_is_new_and_what_is_approved(self):
+        rows = data_of(render_html(episode(), marked_items()))["items"]
+        assert [(r["new"], r["approved"]) for r in rows] == [(False, True), (True, False), (False, True)]
+
+
+class TestFilter:
+    """The toggle between the new voices and all of them, in a real Chrome."""
+
+    SEEN = ("const shown = () => [...document.querySelectorAll('.row')].map((r, i) => r.hidden ? null : i)"
+            ".filter(i => i !== null); const toggle = () => document.getElementById('filter');")
+
+    play = TestPlayback.play
+
+    def see(self, tmp_path, scenario, items_=None):
+        return self.play(tmp_path, self.SEEN + scenario, items_ or marked_items())
+
+    def test_only_the_new_voices_are_shown_first_and_the_button_shows_all(self, tmp_path):
+        seen = self.see(tmp_path, """
+            const before = [shown(), toggle().textContent];
+            toggle().click();
+            const all = [shown(), toggle().textContent];
+            toggle().click();
+            return [before, all, shown()];""")
+        assert seen == [[[1], "Show all (3)"], [[0, 1, 2], "Show new only (1)"], [1]]
+
+    def test_without_any_new_voice_everything_is_shown(self, tmp_path):
+        seen = self.see(tmp_path, "return [shown(), toggle().disabled];", marked_items(new=()))
+        assert seen == [[0, 1, 2], True]
+
+    def test_play_all_goes_from_a_new_voice_to_the_next_one(self, tmp_path):
+        seen = self.see(tmp_path, "await press(); await finish(0); await finish(2); return {log, playing: playing()};",
+                        marked_items(new=(I, E)))
+        assert seen == {"log": [0, 2], "playing": []}
+
+    def test_changing_the_view_stops_play_all(self, tmp_path):
+        seen = self.see(tmp_path, """
+            await press(); toggle().click(); await later();
+            return [button().textContent, playing()];""")
+        assert seen == ["Play all", []]

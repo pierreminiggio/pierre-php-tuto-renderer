@@ -15,7 +15,7 @@ from typing import Callable, Mapping
 from .audio import Decoder, ffmpeg_decoder
 from .cache import (
     APPROVED, CACHE_BRANCH, CacheError, VoiceCache, cache_key, jobs_to_generate, merge_generated, parse_stems,
-    pending_jobs, unknown_stems,
+    pending_jobs, unique_jobs, unknown_stems,
 )
 from .episode import Episode, EpisodeError, load_episode, missing_translations, parse_languages
 from .github import GitHub, GitHubError
@@ -228,13 +228,17 @@ def store(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
         items, problems = [], []
         ffmpeg = ffmpeg or shutil.which("ffmpeg")
         decoder = decoder or (ffmpeg_decoder(ffmpeg) if ffmpeg else None)
-        for job in waiting:
+        to_review = {cache_key(job, voice_name) for job in waiting}
+        # the page holds every voice of the episode, so that an approved one can be listened to again
+        for job in unique_jobs(jobs, voice_name) if waiting else ():
             key = cache_key(job, voice_name)
             data = new_audio.get(key) or cache.audio(key)
             if not data:
-                problems.append(f"segment '{job.stem}': no audio in the cache: generate it (voice enabled)")
+                if key in to_review:  # an approved voice without audio is reported by `fetch`
+                    problems.append(f"segment '{job.stem}': no audio in the cache: generate it (voice enabled)")
                 continue
-            items.append(ReviewItem(job, data, tail_warning(data, job, decoder) if decoder else None))
+            warning = tail_warning(data, job, decoder) if decoder and key in to_review else None
+            items.append(ReviewItem(job, data, warning, new=key in new_audio, approved=key not in to_review))
         if problems:
             return _error(problems, out)
         extra = {f"review/{episode.name}.zip": build_review(episode, items)} if items else {}
