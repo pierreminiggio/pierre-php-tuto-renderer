@@ -16,6 +16,7 @@ from typing import Sequence
 from .audio import Decoder, cut_point, frame_levels
 from .episode import Episode
 from .languages import BASE_LANGUAGE
+from .speech import shown
 from .voice import VoiceJob
 
 
@@ -45,7 +46,7 @@ def render_html(episode: Episode, items: Sequence[ReviewItem]) -> str:
     rows = [{
         "stem": item.job.stem, "step": item.job.step_id, "text": item.job.text, "lang": item.job.lang,
         "track": item.job.track,
-        "line": episode.steps[item.job.step_index - 1].lines(item.job.track)[item.job.line - 1],
+        "line": shown(episode.steps[item.job.step_index - 1].lines(item.job.track)[item.job.line - 1]),
         "source": (None if item.job.track == BASE_LANGUAGE
                    else episode.steps[item.job.step_index - 1].narration[item.job.line - 1]),
         "audio": f"audio/{item.job.stem}.mp3", "warning": item.warning,

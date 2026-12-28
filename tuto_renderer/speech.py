@@ -1,7 +1,8 @@
 """How a narration line is spoken: file names, symbols and programming keywords.
 
 The voice generator speaks one language per run, so a line is cut into segments: the language of the
-sentence, and English for the keywords (if, else, true...). An English sentence needs no cut. Code symbols are
+sentence, and English for the keywords (if, else, true...). An English sentence needs no cut for them. In a
+translation, {fr:...} marks a French quote, said by the French voice. Code symbols are
 spelled out in French and in English; in the other languages, write them in words. Pure code.
 """
 from __future__ import annotations
@@ -31,6 +32,7 @@ _KEYWORD = re.compile(r"(?<![\w$])(" + "|".join(ENGLISH_KEYWORDS) + r")(?![\w])"
 _QUOTED = re.compile(r'"([^"]*)"|«([^»]*)»')
 _ENDS_A_SENTENCE = re.compile(r"[.!?…][\"»'”’)\]]*$")
 _HAS_WORD = re.compile(r"\w")
+_FRENCH = re.compile(r"\{fr:([^{}]*)\}")
 
 
 @dataclass(frozen=True)
@@ -55,29 +57,39 @@ def _symbols(text: str, language: str) -> str:
     return _SYMBOL.sub(say, text)
 
 
+def _pieces(text: str, language: str) -> list[tuple[str, str]]:
+    text = re.sub(r"dollar\s+", "dollar ", _symbols(text, language))
+    if language == "en":  # the keywords are said by the same voice: only their spelling changes
+        return [(language, _KEYWORD.sub(lambda m: SPOKEN_KEYWORD.get(m.group(1), m.group(1)), text))]
+    pieces = []
+    position = 0
+    for match in _KEYWORD.finditer(text):
+        pieces.append((language, text[position:match.start()]))
+        pieces.append(("en", SPOKEN_KEYWORD.get(match.group(1), match.group(1))))
+        position = match.end()
+    pieces.append((language, text[position:]))
+    return pieces
+
+
+def shown(line: str) -> str:
+    """The line as it is written (subtitles, review page): without the voice markers."""
+    return _FRENCH.sub(r"\1", line)
+
+
 def speak(line: str, language: str = "fr") -> list[Segment]:
     text = line.strip()
     if language in FILE_DOT:
         text = _FILE.sub(lambda m: f"{m.group(1)} {FILE_DOT[language]} {m.group(2).upper()}", text)
     text = _QUOTED.sub(lambda m: " " + _code_span(m.group(1) if m.group(1) is not None else m.group(2)) + " ", text)
-    text = _symbols(text, language)
-    text = re.sub(r"dollar\s+", "dollar ", text)
-
-    if language == "en":  # the keywords are said by the same voice: only their spelling changes
-        text = _KEYWORD.sub(lambda m: SPOKEN_KEYWORD.get(m.group(1), m.group(1)), text)
-
     pieces: list[tuple[str, str]] = []
-    position = 0
-    for match in _KEYWORD.finditer(text) if language != "en" else ():
-        pieces.append((language, text[position:match.start()]))
-        pieces.append(("en", SPOKEN_KEYWORD.get(match.group(1), match.group(1))))
-        position = match.end()
-    pieces.append((language, text[position:]))
+    # the split has a capture group: the odd chunks are the French quotes
+    for number, chunk in enumerate(_FRENCH.split(text)):
+        pieces += [("fr", _symbols(chunk, "fr"))] if number % 2 else _pieces(chunk, language)
 
     segments: list[list[str]] = []
     for lang, piece in pieces:
         piece = re.sub(r"\s+([.,;])", r"\1", re.sub(r"\s+", " ", piece)).strip(" ,")
-        if lang != "en" and not _HAS_WORD.search(piece):
+        if not _HAS_WORD.search(piece):
             continue  # only spaces or punctuation between two keywords
         if segments and segments[-1][0] == lang:
             segments[-1][1] += " " + piece

@@ -177,3 +177,17 @@ def test_episode_8_is_translated_in_english_and_speakable():
     assert missing_translations(episode, ("en",)) == []
     for job in plan_jobs(episode, ("en",)):
         assert not _symbols_left(job.text), job.text
+
+
+def test_the_english_track_does_not_explain_the_word_else():
+    """"qui veut dire sinon" translates an English word for the French audience: English listeners do not need it."""
+    episode, _ = steps()
+    step = next(s for s in episode.steps if s.id == "else")
+    assert step.translations["en"][0] == 'So I add an "else".'
+
+
+def test_the_french_messages_quoted_in_the_english_track_are_said_in_french():
+    from tuto_renderer.voice import plan_jobs
+    episode, _ = steps()
+    french = {job.text.rstrip(".,") for job in plan_jobs(episode, ("en",)) if job.track == "en" and job.lang == "fr"}
+    assert french == {"Tu es majeur", "Tu es mineur", "Âge invalide"}

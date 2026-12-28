@@ -28,6 +28,7 @@ The video is in French. Each language of `languages` adds an audio track and a s
 
 - **Translations** are written in `episode.json`, one line per narration line, in each step: `"translations": { "en": ["...", "..."] }`. A picked language that is not translated everywhere stops the run at validation. Episode 8 is translated in `en`.
 - **Languages the voice can speak**: `ar`, `da`, `de`, `el`, `en`, `es`, `fi`, `he`, `hi`, `it`, `ja`, `ko`, `ms`, `nl`, `no`, `pl`, `pt`, `ru`, `sv`, `sw`, `tr`, `zh`. Code symbols (`>=`, `==`...) and file names are spelled out in French and English only: in the other languages, write them in words.
+- **French quotes**: in a translation, write `{fr:...}` around French text that must be said in French, such as a message shown by the program (`the message \"{fr:Tu es mineur}\"`). The subtitles show the text without the marker.
 - **Timing**: a line lasts as long as its longest language, so every track starts each line at the same time. A long language therefore adds pauses to the French video. Pick all the languages before uploading: adding one later changes the timing of the video.
 - The new voices of every language go through the same review.
 

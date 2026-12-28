@@ -129,7 +129,7 @@
       ],
       "translations": {
         "en": [
-          "Then I open curly braces, and inside I put the code that only runs if the condition is true: echo \"You are an adult\"."
+          "Then I open curly braces, and inside I put the code that only runs if the condition is true: echo \"{fr:Tu es majeur}\"."
         ]
       },
       "middle": {
@@ -268,7 +268,7 @@
       ],
       "translations": {
         "en": [
-          "So I add an \"else\", which means \"otherwise\".",
+          "So I add an \"else\".",
           "The code inside the else runs when the condition is false."
         ]
       },
@@ -322,7 +322,7 @@
       "translations": {
         "en": [
           "If I run it again,",
-          "we can see the message \"Tu es mineur\", which means you are a minor."
+          "we can see the message \"{fr:Tu es mineur}\", which means you are a minor."
         ]
       },
       "middle": {
@@ -407,7 +407,7 @@
       ],
       "translations": {
         "en": [
-          "For example, I first check whether the age is less than 0, and in that case I display \"Âge invalide\", for invalid age."
+          "For example, I first check whether the age is less than 0, and in that case I display \"{fr:Âge invalide}\", for invalid age."
         ]
       },
       "middle": {

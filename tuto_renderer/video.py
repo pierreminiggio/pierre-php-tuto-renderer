@@ -21,6 +21,7 @@ from .cursor import write_cursor_png
 from .episode import Episode
 from .languages import BASE_LANGUAGE
 from .sounds import write_typing_wav
+from .speech import shown
 from .subtitles import sbv
 from .voice import plan_jobs
 
@@ -338,7 +339,7 @@ def build_video(episode: Episode, out_dir: Path, runner: Runner | None = None, p
 
     (youtube / "subtitles").mkdir(parents=True, exist_ok=True)
     for language in (BASE_LANGUAGE, *languages):
-        lines = [(clip.start + begin, clip.start + end, text)
+        lines = [(clip.start + begin, clip.start + end, shown(text))
                  for clip, step in zip(clips, episode.steps)
                  for text, (begin, end) in zip(step.lines(language), clip.spoken[language])]
         (youtube / "subtitles" / f"{language}.sbv").write_text(sbv(lines), encoding="utf-8")

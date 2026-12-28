@@ -1,4 +1,4 @@
-from tuto_renderer.speech import Segment, speak
+from tuto_renderer.speech import Segment, shown, speak
 
 
 def fr(text):
@@ -85,3 +85,16 @@ def test_a_line_ending_with_a_comma_keeps_it_so_that_the_voice_continues():
     assert speak("Si j'exécute,") == [fr("Si j'exécute,")]
     assert speak('"plus petit que",') == [fr("plus petit que,")]
     assert speak("Si j'exécute") == [fr("Si j'exécute.")]
+
+
+def test_marked_french_in_a_translation_is_said_by_the_french_voice():
+    assert speak('we can see the message "{fr:Tu es mineur}", which means you are a minor.', "en") == [
+        en("we can see the message"), fr("Tu es mineur"), en("which means you are a minor.")]
+
+
+def test_marked_french_at_the_end_of_a_line_leaves_no_segment_of_punctuation():
+    assert speak('echo "{fr:Tu es majeur}".', "en") == [en("echo"), fr("Tu es majeur.")]
+
+
+def test_the_marker_is_not_shown_in_the_written_text():
+    assert shown('the message "{fr:Tu es mineur}".') == 'the message "Tu es mineur".'
