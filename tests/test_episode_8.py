@@ -191,3 +191,9 @@ def test_the_french_messages_quoted_in_the_english_track_are_said_in_french():
     episode, _ = steps()
     french = {job.text.rstrip(".,") for job in plan_jobs(episode, ("en",)) if job.track == "en" and job.lang == "fr"}
     assert french == {"Tu es majeur", "Tu es mineur", "Âge invalide"}
+
+
+def test_the_english_else_line_refers_to_the_conditions_in_the_plural():
+    episode, _ = steps()
+    lines = [line for step in episode.steps for line in step.translations["en"]]
+    assert "Which means the else only runs if none of the conditions before were true." in lines

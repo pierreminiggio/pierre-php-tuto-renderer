@@ -448,7 +448,7 @@
       "translations": {
         "en": [
           "PHP tests the conditions in order, and stops at the first one that is true.",
-          "Which means the else only runs if none of the conditions before it was true."
+          "Which means the else only runs if none of the conditions before were true."
         ]
       },
       "middle": {
