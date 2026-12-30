@@ -17,6 +17,10 @@ ENTER_PAUSE = 0.32  # before the Enter key of a line
 OUTPUT_DELAY = 0.45  # between Enter and the output of a command
 COMMAND_PAUSE = 0.5  # before the Enter key of a command
 THINK_PAUSE = 0.18  # after an opening bracket
+UNTITLED = "untitled file"  # the tab of a file that is not saved yet
+DIALOG_DELAY = 0.2  # before the "save as" popup
+CLICK_PAUSE = 0.9  # between the last key of the file name and the click: the pointer goes to the button
+CLOSE_DELAY = 0.25  # the popup stays pressed
 
 
 @dataclass(frozen=True)
@@ -24,6 +28,8 @@ class Beat:
     delay: float  # seconds since the previous beat (0 for the first one)
     middle: dict  # the whole state of the middle band from this beat on
     sound: str | None  # key, space, enter, back or None
+    unsaved: bool = False  # the file of the editor does not exist yet: the explorer does not show it
+    click: str | None = None  # the part of the screen the mouse clicks on at this beat
 
 
 def _jitter(seed: str) -> float:
@@ -46,11 +52,42 @@ def plan_beats(previous: dict | None, target: dict) -> list[Beat]:
     """Beats that bring the middle band from the previous state of the same kind to the target."""
     if target.get("typed") is False:  # "typed": false in the episode: this screen simply appears
         return [Beat(0.0, target, None)]
+    if target.get("save_as"):
+        return _new_file_beats(target)
     if target["type"] == "terminal":
         return _terminal_beats(previous, target)
     if previous is None or previous.get("lines") == target.get("lines"):
         return [Beat(0.0, target, None)]
     return _code_beats(previous, target)
+
+
+def _new_file_beats(target: dict) -> list[Beat]:
+    """An untitled editor, the "save as" popup where the name is typed, the click on Save, then the code is typed."""
+    name = target["save_as"]
+    empty = {**target, "lines": [""], "active_line": 1, "highlight": None, "cursor": True}
+    untitled = {**empty, "tabs": [UNTITLED], "active_tab": UNTITLED}
+
+    def popup(typed: str, pressed: bool = False) -> dict:
+        return {**untitled, "cursor": False, "dialog": {"name": typed, "pressed": pressed}}
+
+    beats = [Beat(0.0, untitled, None, unsaved=True), Beat(DIALOG_DELAY, popup(""), None, unsaved=True)]
+    for position, char in enumerate(name):
+        beats.append(Beat(round(_key_delay(name, position), 4), popup(name[:position + 1]), _key_sound(char),
+                          unsaved=True))
+    beats.append(Beat(CLICK_PAUSE, popup(name, True), None, unsaved=True, click="save-button"))
+    beats.append(Beat(CLOSE_DELAY, empty, None))
+
+    lines: list[str] = []
+    for index, line in enumerate(target.get("lines") or []):
+        lines.append("")
+        state = {**empty, "lines": list(lines), "active_line": index + 1}
+        if index:
+            beats.append(Beat(ENTER_PAUSE, state, "enter"))
+        for position, char in enumerate(line):
+            lines[index] = line[:position + 1]
+            beats.append(Beat(round(_key_delay(line, position), 4), {**state, "lines": list(lines)}, _key_sound(char)))
+    beats[-1] = Beat(beats[-1].delay, target, beats[-1].sound)
+    return beats
 
 
 def _code_beats(previous: dict, target: dict) -> list[Beat]:

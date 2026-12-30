@@ -22,6 +22,12 @@ Actions → **Render episode** → Run workflow.
 
 The workflow validates the name and the episode first (every problem is listed at once), renders one frame per step and uploads them as the artifact `frames-<episode>`. Then it generates the voices that are missing from the cache, asks you to listen to them, and builds the video once every voice is approved.
 
+## Creating a file on screen
+
+In a `code` band, `"save_as": "index.php"` (the name of the active tab) shows the creation of the file during the `type_line`: an `untitled file` tab, the "save as" popup where the name is typed, the pointer clicking **Enregistrer**, then the code being typed. In a `tutorials` left band, `"open_file": "index.php"` lists that file, highlighted, under the folder of the episode; it only appears once saved.
+
+The keyboard sounds are takes cut from a recording of a real keyboard (`assets/sounds`).
+
 ## Languages
 
 The video is in French. Each language of `languages` adds an audio track and a subtitle file.

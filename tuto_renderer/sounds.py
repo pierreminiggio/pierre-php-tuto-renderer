@@ -1,45 +1,35 @@
-"""Keyboard sounds, synthesized: nothing to download or to ship, and always the same.
+"""Keyboard sounds, cut from a recording of a real keyboard (assets/sounds): always the same.
 
-A click is a short burst of noise with a quick decay plus a low thump. Pure Python (wave + math).
+Each kind (key, space, enter, back) has a few takes, used in turn. Pure Python (wave).
 """
 from __future__ import annotations
 
-import math
-import random
 import wave
+from functools import lru_cache
 from pathlib import Path
 
 RATE = 44100
-VARIANTS = 4
-# kind -> (seconds, noise level, thump level, thump Hz, decay)
-KINDS = {
-    "key": (0.045, 0.8, 0.35, 180.0, 90.0),
-    "space": (0.075, 0.65, 0.55, 120.0, 55.0),
-    "enter": (0.09, 0.7, 0.7, 100.0, 45.0),
-    "back": (0.04, 0.7, 0.3, 200.0, 100.0),
-}
+SOUNDS_DIR = Path(__file__).resolve().parent.parent / "assets" / "sounds"
+KINDS = ("key", "space", "enter", "back")
 VOLUME = 0.55  # a keyboard stays below the voice
+
+
+@lru_cache(maxsize=None)
+def _takes(kind: str) -> tuple[tuple[float, ...], ...]:
+    takes = []
+    for path in sorted(SOUNDS_DIR.glob(f"{kind}-*.wav")):
+        with wave.open(str(path), "rb") as audio:
+            data = audio.readframes(audio.getnframes())
+        takes.append(tuple(int.from_bytes(data[i:i + 2], "little", signed=True) / 32767
+                           for i in range(0, len(data), 2)))
+    return tuple(takes)
 
 
 def click(kind: str, variant: int) -> list[float]:
     if kind not in KINDS:
         raise ValueError(f"unknown keyboard sound: {kind}")
-    seconds, noise, thump, hertz, decay = KINDS[kind]
-    random_ = random.Random(f"{kind}:{variant % VARIANTS}")
-    detune = 0.9 + random_.random() * 0.25
-    count = int(seconds * RATE)
-    previous, samples = 0.0, []
-    for index in range(count):
-        t = index / RATE
-        white = random_.uniform(-1.0, 1.0)
-        bright = white - previous  # a crude high-pass: clicks are not rumbles
-        previous = white
-        envelope = math.exp(-decay * t * 1.4)
-        fade = min(1.0, (count - index) / (0.005 * RATE))  # no click at the end of the click
-        value = (noise * 0.5 * bright + thump * math.sin(2 * math.pi * hertz * detune * t)) * envelope * fade
-        samples.append(value)
-    peak = max(abs(v) for v in samples) or 1.0
-    return [v / peak * 0.9 for v in samples]
+    takes = _takes(kind)
+    return list(takes[variant % len(takes)])
 
 
 def write_typing_wav(path: Path, events: list[tuple[float, str]], duration: float) -> None:

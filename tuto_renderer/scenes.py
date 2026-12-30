@@ -67,6 +67,21 @@ padding:12px 16px;font-size:24px;color:#e6e9ef}
 .row.selected svg{color:#ffffff}
 .badge{margin-left:auto;font-size:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
 background:#ffffff;color:#4b3fc4;border-radius:6px;padding:4px 8px}
+.row.open{background:#252b38;font-weight:700}
+.row.nested{margin-left:44px}
+.band[data-band=middle]{position:relative}
+.shade{position:absolute;inset:0;background:rgba(5,7,11,.55);display:flex;align-items:flex-start;justify-content:center;
+padding-top:170px}
+.dialog{width:660px;background:#1d222c;border:1px solid #454e63;border-radius:14px;padding:30px 34px;
+box-shadow:0 24px 70px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:16px}
+.dialog .head{font-size:28px;font-weight:700}
+.dialog .field-label{font-size:20px;color:#9aa3b2}
+.dialog .field{height:64px;display:flex;align-items:center;padding:0 18px;background:#0f1218;border:2px solid #6a5cf0;
+border-radius:10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:28px}
+.dialog .buttons{display:flex;justify-content:flex-end;gap:14px;margin-top:8px}
+.dialog .button{padding:14px 30px;border-radius:10px;font-size:22px;font-weight:700;background:#2a303c;color:#cbd2e0}
+.dialog .button.primary{background:#6a5cf0;color:#ffffff}
+.dialog .button.pressed{background:#4b3fc4;transform:scale(.95)}
 .status{margin-top:auto;padding:14px 24px;border-top:1px solid #2a303c;font-size:18px;color:#9aa3b2}
 .tabs{height:48px;flex:none;display:flex;align-items:stretch;background:#1d222c;border-bottom:1px solid #2a303c;font-size:20px}
 .tab{display:flex;align-items:center;padding:0 26px;color:#9aa3b2;border-top:3px solid transparent}
@@ -174,8 +189,12 @@ def _left_tutorials(episode: Episode, state: dict) -> str:
     for number in range(first, episode.number + 1):
         current = number == episode.number
         attrs = f'data-folder="{number}"' + (' data-current="true" data-target="folder-current"' if current else "")
-        rows.append(f'<div class="row{" current" if current else ""}" {attrs}>{FOLDER_ICON}'
-                    f'<span class="name">{number}</span></div>')
+        open_file = state.get("open_file") if current else None
+        marked = (" open" if open_file else " current") if current else ""
+        rows.append(f'<div class="row{marked}" {attrs}>{FOLDER_ICON}<span class="name">{number}</span></div>')
+        if open_file:  # the file of the editor, inside the folder of the episode
+            rows.append(f'<div class="row file nested selected" data-open-file="{_e(open_file)}" data-target="open-file">'
+                        f'{FILE_ICON}<span class="name">{_e(open_file)}</span></div>')
     rows.append(f'<div class="row file" data-title-file="true" data-target="title-file">{TITLE_FILE_ICON}'
                 f'<span class="name">{_e(episode.title_file)}</span></div>')
     return _explorer(path, "".join(rows), episode.number + 1, 1)
@@ -202,6 +221,17 @@ def _code_tokens(line: str) -> str:
     for kind, text in highlight_php(line):
         parts.append(_e(text) if kind == "plain" else f'<span class="tok-{kind}">{_e(text)}</span>')
     return "".join(parts)
+
+
+def _save_dialog(state: dict) -> str:
+    pressed = " pressed" if state.get("pressed") else ""
+    return (
+        '<div class="shade"><div class="dialog"><div class="head">Enregistrer sous</div>'
+        '<div class="field-label">Nom du fichier</div>'
+        f'<div class="field">{_e(state.get("name"))}<span class="caret"></span></div>'
+        '<div class="buttons"><div class="button">Annuler</div>'
+        f'<div class="button primary{pressed}" data-target="save-button">Enregistrer</div></div></div></div>'
+    )
 
 
 def _middle_code(episode: Episode, state: dict) -> str:
@@ -240,6 +270,7 @@ def _middle_code(episode: Episode, state: dict) -> str:
         f'<div class="codearea">{"".join(line_html)}</div>'
         f'<div class="editorstatus"><span>PHP</span><span>UTF-8</span><span>LF</span>'
         f'<span class="pos">{_e(position)}</span></div>'
+        f'{_save_dialog(state["dialog"]) if state.get("dialog") else ""}'
     )
 
 

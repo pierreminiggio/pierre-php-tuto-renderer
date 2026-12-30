@@ -177,8 +177,15 @@ def plan_clips(episode: Episode, out_dir: Path, probe: Probe, languages: Sequenc
 
         moves: list[Move] = []
         origin, ready = position, 0.0
-        for target in sorted(planned.get("pointer") or [], key=lambda item: item["at"]):
-            t0 = max(ready, line_starts[min(max(target["at"], 1), len(line_starts)) - 1] - ANTICIPATION_SECONDS)
+        wanted = []  # (when the move starts, target)
+        for target in planned.get("pointer") or []:
+            if "beat" in target:  # a click: the pointer is there when the button goes down
+                wanted.append((frames[target["beat"]][0] - MOVE_SECONDS, target))
+            else:
+                line_start = line_starts[min(max(target["at"], 1), len(line_starts)) - 1]
+                wanted.append((line_start - ANTICIPATION_SECONDS, target))
+        for start_at, target in sorted(wanted, key=lambda item: item[0]):
+            t0 = max(ready, start_at)
             moves.append(Move(t0, t0 + MOVE_SECONDS, int(target["x"]), int(target["y"])))
             ready = t0 + MOVE_SECONDS
             position = (int(target["x"]), int(target["y"]))

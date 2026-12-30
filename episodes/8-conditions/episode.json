@@ -19,10 +19,12 @@
         ]
       },
       "left": {
-        "type": "tutorials"
+        "type": "tutorials",
+        "open_file": "index.php"
       },
       "middle": {
         "type": "code",
+        "save_as": "index.php",
         "tabs": [
           "index.php"
         ],

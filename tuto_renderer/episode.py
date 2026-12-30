@@ -125,6 +125,10 @@ def _check_band(step_label: str, band: str, state, problems: list[str]) -> None:
     allowed = BAND_TYPES[band]
     if state.get("type") not in allowed:
         problems.append(f"{step_label}: {band}.type '{state.get('type')}' is not one of {', '.join(allowed)}")
+    if "save_as" in state:
+        name = state["save_as"]
+        if not (isinstance(name, str) and name.strip() and name == state.get("active_tab")):
+            problems.append(f"{step_label}: {band}.save_as must be the file name of the active tab")
 
 
 def _check_pointer(label: str, raw, lines: int, problems: list[str]) -> tuple | None:

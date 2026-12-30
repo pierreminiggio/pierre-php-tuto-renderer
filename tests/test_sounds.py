@@ -61,3 +61,19 @@ def test_overlapping_clicks_never_clip(tmp_path):
     path = tmp_path / "t.wav"
     write_typing_wav(path, [(0.1, "enter")] * 30, duration=0.5)
     assert max(abs(v) for v in samples(read(path)[4])) <= 32767
+
+
+def test_the_keys_are_cut_from_the_recording_of_a_real_keyboard():
+    from tuto_renderer.sounds import SOUNDS_DIR
+    for kind in ("key", "space", "enter", "back"):
+        files = sorted(SOUNDS_DIR.glob(f"{kind}-*.wav"))
+        assert len(files) >= 2, kind
+        channels, width, rate, count, frames = read(files[0])
+        assert (channels, width, rate) == (1, 2, RATE)
+        assert click(kind, 0) == [v / 32767 for v in samples(frames)]
+
+
+def test_git_keeps_the_keyboard_takes_although_it_ignores_wav_files():
+    from pathlib import Path
+    rules = (Path(__file__).resolve().parent.parent / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert rules.index("!assets/sounds/*.wav") > rules.index("*.wav")

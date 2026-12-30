@@ -132,23 +132,26 @@ def render_animation(root: Path, episode_name: str, out_dir: Path, runner: Runne
     for step in steps:
         stem = f"step-{step.index:02d}-{step.id}"
         beats = plan_beats(last.get(step.middle["type"]) if step.index > 1 else None, step.middle)
-        if step.index == 1:
+        if step.index == 1 and not step.middle.get("save_as"):
             beats = beats[-1:]
         last[step.middle["type"]] = step.middle
-        shown = []
+        shown, clicks = [], []
         for number, beat in enumerate(beats):
             if number == len(beats) - 1:
                 frame = f"frames/{stem}.png"
             else:
                 frame = f"states/{stem}/{number:03d}.png"
-                html = render_scene(episode, replace(step, middle=copy.deepcopy(beat.middle)), fonts_url)
+                left = {k: v for k, v in step.left.items() if not (beat.unsaved and k == "open_file")}
+                html = render_scene(episode, replace(step, left=left, middle=copy.deepcopy(beat.middle)), fonts_url)
                 if html not in jobs:
                     jobs[html] = (html_dir / "states" / stem / f"{number:03d}.html", out_dir / frame,
                                   f"step {step.index} ({step.id})", frame)
                 else:
                     frame = jobs[html][3]
+                if beat.click:
+                    clicks.append((number, beat.click, jobs[html][0]))
             shown.append({"delay": beat.delay, "frame": frame, "sound": beat.sound})
-        plan_steps.append((step, stem, shown))
+        plan_steps.append((step, stem, shown, clicks))
 
     def render(job: tuple[Path, Path, str, str]) -> None:
         html_path, png_path, label, _ = job
@@ -169,20 +172,24 @@ def render_animation(root: Path, episode_name: str, out_dir: Path, runner: Runne
     with ThreadPoolExecutor(max_workers=workers or min(4, os.cpu_count() or 1)) as pool:
         list(pool.map(render, list(jobs.values())))
 
+    def geometry_of(html_path: Path) -> dict:
+        profile = Path(tempfile.mkdtemp(prefix="chrome-", dir=profiles))
+        try:
+            return parse_geometry(dumper(dump_argv(chrome, html_path, profile)))
+        finally:
+            shutil.rmtree(profile, ignore_errors=True)
+
     result_steps = []
-    for step, stem, shown in plan_steps:
+    for step, stem, shown, clicks in plan_steps:
         label = f"step {step.index} ({step.id})"
         specs = step.pointer or ()
-        geometry = {}
-        if specs:
-            profile = Path(tempfile.mkdtemp(prefix="chrome-", dir=profiles))
-            try:
-                geometry = parse_geometry(dumper(dump_argv(chrome, html_dir / f"{stem}.html", profile)))
-            finally:
-                shutil.rmtree(profile, ignore_errors=True)
+        pointer = resolve_pointers(label, specs, geometry_of(html_dir / f"{stem}.html") if specs else {})
+        for number, target, html_path in clicks:
+            spot = resolve_pointers(label, [{"target": target}], geometry_of(html_path))[0]
+            pointer.append({"beat": number, "x": spot["x"], "y": spot["y"]})
         result_steps.append({
             "id": step.id, "index": step.index, "type_line": step.type_line or len(step.narration),
-            "beats": shown, "pointer": resolve_pointers(label, specs, geometry),
+            "beats": shown, "pointer": pointer,
         })
     shutil.rmtree(profiles, ignore_errors=True)
     plan = {"episode": episode.name, "steps": result_steps}
