@@ -19,3 +19,10 @@ def test_the_guide_is_linked_from_the_readme_and_from_agents():
 def test_the_guide_keeps_the_lessons_of_episode_9():
     text = GUIDE.read_text(encoding="utf-8")
     assert "8083" in text and "tutoriel" in text
+
+
+def test_the_audio_reuse_rule_is_written_down():
+    guide = GUIDE.read_text(encoding="utf-8")
+    assert "## Reusing audio" in guide and "python -m tuto_renderer reuse" in guide
+    for name in ("AGENTS.md", "README.md"):
+        assert "tuto_renderer reuse" in (ROOT / name).read_text(encoding="utf-8"), name

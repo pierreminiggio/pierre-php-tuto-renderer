@@ -19,6 +19,7 @@ from .cache import (
 )
 from .episode import Episode, EpisodeError, load_episode, missing_translations, parse_languages
 from .github import GitHub, GitHubError
+from .reuse import reuse_report
 from .render import Dumper, RenderError, Runner, render_animation, render_frames
 from .pointer import PointerError
 from .review import ReviewItem, build_review, tail_warning
@@ -328,18 +329,34 @@ def video(env: Mapping[str, str], root: Path, out: Out, runner: Runner | None, f
     return 0
 
 
+def reuse(env: Mapping[str, str], root: Path, out: Out) -> int:
+    """What the episode says that an earlier one already said: nothing to generate or approve again."""
+    episode = _check(env, root, out)
+    if episode is None:
+        return 1
+    report = reuse_report(root, episode, _languages(env))
+    for job, name in report.reused:
+        out(f"reused from {name} [{job.track}] {job.text}")
+    for french, language, here, before, name in report.translation_mismatches:
+        out(f"same French line as in {name}, other '{language}' translation: {french!r}: {here!r} instead of {before!r}")
+    out(f"{_plural(len(report.reused), 'voice')} reused, {len(report.new)} new")
+    return 0
+
+
 def main(argv: list[str], env: Mapping[str, str], root: Path | None = None, runner: Runner | None = None,
          chrome: str | None = None, out: Out = print, github: GitHub | None = None,
          sleep: Callable[[float], None] | None = None, clock: Callable[[], float] | None = None,
          ffmpeg: str | None = None, probe: Probe | None = None, dumper: Dumper | None = None,
          decoder: Decoder | None = None) -> int:
     root = root or Path.cwd()
-    commands = ("validate", "plan", "frames", "voice", "store", "fetch", "video")
+    commands = ("validate", "plan", "frames", "voice", "store", "fetch", "video", "reuse")
     if len(argv) != 1 or argv[0] not in commands:
         out(f"usage: python -m tuto_renderer {'|'.join(commands)}")
         return 2
     if argv[0] == "validate":
         return validate(env, root, out)
+    if argv[0] == "reuse":
+        return reuse(env, root, out)
     if argv[0] == "plan":
         return plan(env, root, out, github)
     if argv[0] == "voice":

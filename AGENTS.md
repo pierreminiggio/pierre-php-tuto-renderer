@@ -26,6 +26,7 @@ Every increment is delivered as:
 ## Writing scripts
 
 - Every narration follows [docs/SCRIPT_STYLE.md](docs/SCRIPT_STYLE.md) (Pierre's voice, structure, standalone episodes). When the owner corrects the style of a script, add the lesson to that file.
+- Audio: write the script without looking at earlier audio. Once it is finished, run `python -m tuto_renderer reuse` to see what is reused (only exactly identical text is) and give identical French lines the same translation. See "Reusing audio" in the style guide.
 
 ## Links to episodes
 

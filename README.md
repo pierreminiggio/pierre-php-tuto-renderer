@@ -158,6 +158,7 @@ Fonts (Inter and JetBrains Mono, SIL Open Font License) are bundled in `assets/f
 pip install -r requirements-dev.txt
 python -m pytest
 EPISODE=8-conditions OUT_DIR=out python -m tuto_renderer frames
+EPISODE=9-premiere-page-web LANGUAGES=en python -m tuto_renderer reuse   # voices already said by earlier episodes (offline)
 GH_TOKEN=... VOICE_CLONER_REPO=owner/name EPISODE=8-conditions OUT_DIR=out python -m tuto_renderer fetch   # the voices, from the cache
 ```
 

@@ -62,6 +62,15 @@ The voice is a cloned voice; the text is what it reads, so write it to be spoken
 - **Numbers and punctuation**: write what is said ("18", "15"); keep the commas where Pierre would breathe, and the colon before a code sample.
 - **Translations** (`en` and others) follow the same lines one for one; code symbols are written in words in the languages the renderer does not spell out.
 
+## Reusing audio
+
+Every new voice must be generated, listened to and approved, so an earlier one is reused whenever possible. The order matters:
+
+1. **Write the script first, for itself.** Never change a sentence of a new episode so that it matches audio of an earlier one.
+2. **Once the script is finished, look at what can be reused**: `EPISODE=<name> LANGUAGES=en python -m tuto_renderer reuse`.
+3. **When the text happens to be exactly the same, it is reused**: the voice cache does it by itself (same voice, language and spoken text, punctuation included). A sentence that is only close is a new voice, and stays as written.
+4. **A French line identical to an earlier one takes the same translation**, word for word, so that the other tracks are reused too. The command reports the ones that differ.
+
 ## Standalone and links to other episodes
 
 - **Each tutorial on a basic building block of the language is standalone.** It must be fully understandable without watching any other episode, and it does not rely on "as we saw in the previous episode".
@@ -92,4 +101,5 @@ The voice is a cloned voice; the text is what it reads, so write it to be spoken
 - [ ] No line ends on a lone English keyword.
 - [ ] Pitfalls start with "Attention :" and come with an example; one clear recommendation follows.
 - [ ] The episode is understandable alone; any link to another episode is optional, late, and uses the `lien-episode-[number]` placeholder.
+- [ ] The script is finished, then `python -m tuto_renderer reuse` was run: no translation is reported as different, and no sentence was rewritten to match old audio.
 - [ ] `python -m tuto_renderer validate` passes, and the pointer targets exist.
