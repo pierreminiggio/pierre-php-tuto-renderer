@@ -36,6 +36,8 @@ When the middle band changes between `code` and `terminal`, an Alt+Tab popup is 
 
 The optional `"youtube"` block of an episode holds a `title`, a `description` and chapter names for `fr`, `en`, `es`, `de`, `it`, `zh-Hans` and `zh-Hant`, and the ids of the steps that start a chapter. The video job writes one file per language (title, blank line, description) in `out/youtube/metadata`. `{chapters}` in a description becomes the timed list of chapters.
 
+A link to another episode is written as the placeholder `lien-episode-[number]` (for example `lien-episode-7`), to be replaced by the real link when publishing.
+
 ## Languages
 
 The video is in French. Each language of `languages` adds an audio track and a subtitle file.

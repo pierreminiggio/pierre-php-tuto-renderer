@@ -64,3 +64,9 @@ def test_the_workflow_uploads_the_titles_and_descriptions():
     workflow = yaml.safe_load((ROOT / ".github/workflows/render.yml").read_text(encoding="utf-8"))
     paths = [s.get("with", {}).get("path") for s in workflow["jobs"]["video"]["steps"]]
     assert "out/youtube/metadata" in paths
+
+
+def test_every_description_points_to_the_link_of_episode_7():
+    for language in LANGUAGES:
+        text = description(episode(), language, starts(), 400.0)
+        assert "lien-episode-7" in text and "LIEN" not in text, language
