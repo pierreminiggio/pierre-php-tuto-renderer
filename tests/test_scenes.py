@@ -288,3 +288,9 @@ def test_each_row_of_a_table_is_a_pointer_target():
     html = _right_doc({"heading": "Opérateurs", "table": {"rows": [["$a > $b", "plus grand que"],
                                                              ["$a < $b", "plus petit que"]]}})
     assert '<tr data-target="row-1"><td>' in html and '<tr data-target="row-2"><td>' in html
+
+
+def test_a_web_page_can_hold_several_paragraphs():
+    from tuto_renderer.scenes import _right_web
+    html = _right_web({"type": "web", "text": ["Nous sommes <le>", "Il est 15:30"]})
+    assert '<p data-target="text">Nous sommes &lt;le&gt;</p><p data-target="text-2">Il est 15:30</p>' in html

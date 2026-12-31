@@ -172,10 +172,20 @@ def _code_beats(previous: dict, target: dict) -> list[Beat]:
     return beats
 
 
+def _only_more_output(old: list, new: list) -> bool:
+    """The last command printed more, everything before it is the same."""
+    if not old or len(old) != len(new) or old[:-1] != new[:-1] or old[-1].get("command") != new[-1].get("command"):
+        return False
+    before, after = old[-1].get("output") or [], new[-1].get("output") or []
+    return len(after) > len(before) and after[:len(before)] == before
+
+
 def _terminal_beats(previous: dict | None, target: dict) -> list[Beat]:
     old = list(previous.get("entries") or []) if previous else []
     new = list(target.get("entries") or [])
     if new[:len(old)] != old:
+        if _only_more_output(old, new):  # e.g. ^C on a running server: it appears, nothing is typed again
+            return [Beat(0.0, previous, None), Beat(COMMAND_PAUSE, target, "key")]
         old = []  # the console was cleared: everything is typed again
     if len(new) <= len(old):
         return [Beat(0.0, target, None)]

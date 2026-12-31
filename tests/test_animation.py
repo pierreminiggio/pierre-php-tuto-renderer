@@ -141,3 +141,13 @@ class TestPromptAfterTheOutput:
     def test_a_command_that_prints_nothing_gives_the_prompt_back_at_once(self):
         beats = plan_beats(terminal([]), terminal([{"command": "cd ..", "output": []}]))
         assert beats[-1].sound == "enter" and beats[-1].middle.get("prompt_active", True)
+
+
+def test_more_output_from_the_last_command_does_not_retype_the_console():
+    """A running server that is interrupted prints ^C: nothing is typed again."""
+    running = {"type": "terminal", "prompt_active": False,
+               "entries": [{"command": "php -S localhost:8083", "output": ["started"]}]}
+    stopped = {"type": "terminal", "entries": [{"command": "php -S localhost:8083", "output": ["started", "^C"]}]}
+    beats = plan_beats(running, stopped)
+    assert [beat.sound for beat in beats] == [None, "key"]
+    assert beats[0].middle == running and beats[-1].middle == stopped

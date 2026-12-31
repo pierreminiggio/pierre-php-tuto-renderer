@@ -342,8 +342,11 @@ def _right_web(state: dict) -> str:
     blocks = []
     if state.get("heading"):
         blocks.append(f'<h1 data-target="heading">{_e(state["heading"])}</h1>')
-    if state.get("text"):
-        blocks.append(f'<p data-target="text">{_e(state["text"])}</p>')
+    text = state.get("text")
+    if text:  # one paragraph, or a list of them: targets "text", "text-2"...
+        for number, paragraph in enumerate(text if isinstance(text, list) else [text], start=1):
+            target = "text" if number == 1 else f"text-{number}"
+            blocks.append(f'<p data-target="{target}">{_e(paragraph)}</p>')
     if state.get("field_label") or state.get("button"):
         field = ""
         if state.get("field_label"):

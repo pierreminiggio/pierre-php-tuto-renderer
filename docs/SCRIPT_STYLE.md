@@ -45,7 +45,8 @@ Rules of the progression:
 - **Say the code the way you would say it to a friend**, not character by character. The braces are "des accolades", the parentheses "entre parenthèses". Do not dictate every line.
 - **Messages printed by the program** are quoted too, and are the same in the code and in the narration (`"Tu es mineur"`).
 - **The mouse** follows what is said: set a `pointer` on the line where the narration speaks about an element (the table of operators, the heading `===`).
-- **In a list shown in a table, the mouse follows item by item.** One narration line per row, and a `pointer` on `row-<n>` for each line, so the mouse goes down as the next item starts.\n- **A screen that is said before it changes**: keep the editor on screen while the code is being said, move to the console on the line that talks about the result ("on voit bien…").
+- **In a list shown in a table, the mouse follows item by item.** One narration line per row, and a `pointer` on `row-<n>` for each line, so the mouse goes down as the next item starts.
+- **A screen that is said before it changes**: keep the editor on screen while the code is being said, move to the console on the line that talks about the result ("on voit bien…").
 
 ## Writing for the voice
 
@@ -67,6 +68,13 @@ The voice is a cloned voice; the text is what it reads, so write it to be spoken
 - **Another episode is mentioned only sometimes**, when it is relevant and adds value, to push the viewer to watch it later: typically in the outro, as an extension of the example ("on peut aussi le demander à l'utilisateur dans la console. J'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.").
 - The link itself lives in the YouTube description as the placeholder `lien-episode-[number]`; never invent a URL. If the number of the episode to link is not known, ask for it.
 - Never put a link or a spoken reference in the first steps: the viewer comes for the topic.
+
+## Lessons from episode 9
+
+- **The port is always 8083**, in every tutorial (`php -S localhost:8083`). It is explained like a TV channel one tunes in to, and the viewer is advised to use the same one to begin with.
+- **Say in full what a technical name is**: "une balise h1, qui est une balise HTML représentant le titre principal d'une page web", not "qui veut dire un gros titre".
+- **The word is "tutoriel"** (or "tuto"), never "tutorial".
+- **A concept used but not explained** (string interpolation) can point to its tutorial right after it is used: "j'ai déjà posté un tutoriel à ce sujet, le lien est dans la description.". An episode can then have two links: this one and the outro's.
 
 ## Titles
 

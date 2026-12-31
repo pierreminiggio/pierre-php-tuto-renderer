@@ -1,0 +1,753 @@
+{
+  "number": 9,
+  "slug": "premiere-page-web",
+  "title": "Créer sa première page web en PHP (php -S)",
+  "title_file": "^ Ma première page web.txt",
+  "youtube": {
+    "chapters": [
+      "intro",
+      "unreachable",
+      "date-variable",
+      "time",
+      "php-vs-html"
+    ],
+    "languages": {
+      "fr": {
+        "title": "Créer sa première page web en PHP avec php -S (Apprendre PHP #9)",
+        "description": "Crée ta première page web en PHP et affiche-la dans ton navigateur avec le serveur intégré.\n\n✅ Lancer un serveur local avec php -S localhost:8083\n✅ Afficher du HTML avec echo\n✅ Afficher la date et l'heure avec date()\n✅ Régler le fuseau horaire\n\n{chapters}\n\n👉 Installer PHP : lien-episode-1\n👉 Chaînes de caractères et interpolation de variables : lien-episode-4\nSérie « Apprendre PHP » pour débutants.\n\n#PHP #ApprendrePHP #Programmation #TutoPHP",
+        "chapters": [
+          "Introduction",
+          "Le serveur PHP (php -S)",
+          "La date avec date()",
+          "L'heure et le fuseau horaire",
+          "PHP et HTML"
+        ]
+      },
+      "en": {
+        "title": "Your First Web Page in PHP with php -S | PHP for Beginners #9",
+        "description": "Create your first web page in PHP and open it in your browser with the built-in server.\n\n✅ Starting a local server with php -S localhost:8083\n✅ Displaying HTML with echo\n✅ Showing the date and time with date()\n✅ Setting the time zone\n\n{chapters}\n\n👉 Installing PHP (in French): lien-episode-1\n👉 Strings and variable interpolation (in French): lien-episode-4\nThe video is in French, with an English audio track and subtitles.\n\n#PHP #LearnPHP #Programming #PHPTutorial",
+        "chapters": [
+          "Introduction",
+          "The PHP server (php -S)",
+          "The date with date()",
+          "Time and time zone",
+          "PHP and HTML"
+        ]
+      },
+      "es": {
+        "title": "Tu primera página web en PHP con php -S | PHP desde cero #9",
+        "description": "Crea tu primera página web en PHP y ábrela en el navegador con el servidor integrado.\n\n✅ Iniciar un servidor local con php -S localhost:8083\n✅ Mostrar HTML con echo\n✅ Mostrar la fecha y la hora con date()\n✅ Configurar la zona horaria\n\n{chapters}\n\n👉 Instalar PHP (en francés): lien-episode-1\n👉 Cadenas e interpolación de variables (en francés): lien-episode-4\nVídeo en francés, con pista de audio y subtítulos en inglés.\n\n#PHP #AprenderPHP #Programación #TutorialPHP",
+        "chapters": [
+          "Introducción",
+          "El servidor de PHP (php -S)",
+          "La fecha con date()",
+          "La hora y la zona horaria",
+          "PHP y HTML"
+        ]
+      },
+      "de": {
+        "title": "Deine erste Webseite in PHP mit php -S | PHP für Anfänger #9",
+        "description": "Erstelle deine erste Webseite in PHP und öffne sie mit dem eingebauten Server im Browser.\n\n✅ Einen lokalen Server mit php -S localhost:8083 starten\n✅ HTML mit echo ausgeben\n✅ Datum und Uhrzeit mit date() anzeigen\n✅ Die Zeitzone einstellen\n\n{chapters}\n\n👉 PHP installieren (auf Französisch): lien-episode-1\n👉 Strings und Variableninterpolation (auf Französisch): lien-episode-4\nDas Video ist auf Französisch, mit englischer Tonspur und englischen Untertiteln.\n\n#PHP #PHPLernen #Programmieren #PHPTutorial",
+        "chapters": [
+          "Einleitung",
+          "Der PHP-Server (php -S)",
+          "Das Datum mit date()",
+          "Uhrzeit und Zeitzone",
+          "PHP und HTML"
+        ]
+      },
+      "it": {
+        "title": "La tua prima pagina web in PHP con php -S | PHP per principianti #9",
+        "description": "Crea la tua prima pagina web in PHP e aprila nel browser con il server integrato.\n\n✅ Avviare un server locale con php -S localhost:8083\n✅ Mostrare HTML con echo\n✅ Mostrare data e ora con date()\n✅ Impostare il fuso orario\n\n{chapters}\n\n👉 Installare PHP (in francese): lien-episode-1\n👉 Stringhe e interpolazione di variabili (in francese): lien-episode-4\nVideo in francese, con traccia audio e sottotitoli in inglese.\n\n#PHP #ImparaPHP #Programmazione #TutorialPHP",
+        "chapters": [
+          "Introduzione",
+          "Il server PHP (php -S)",
+          "La data con date()",
+          "Ora e fuso orario",
+          "PHP e HTML"
+        ]
+      },
+      "zh-Hans": {
+        "title": "用 php -S 创建你的第一个 PHP 网页｜PHP 教程 #9",
+        "description": "用 PHP 创建你的第一个网页，并通过内置服务器在浏览器中打开。\n\n✅ 用 php -S localhost:8083 启动本地服务器\n✅ 用 echo 输出 HTML\n✅ 用 date() 显示日期和时间\n✅ 设置时区\n\n{chapters}\n\n👉 安装 PHP（法语）： lien-episode-1\n👉 字符串与变量插值（法语）： lien-episode-4\n本视频为法语讲解，提供英语音轨和英语字幕。\n\n#PHP #PHP教程 #编程入门",
+        "chapters": [
+          "开场介绍",
+          "PHP 内置服务器（php -S）",
+          "用 date() 显示日期",
+          "时间与时区",
+          "PHP 与 HTML"
+        ]
+      },
+      "zh-Hant": {
+        "title": "用 php -S 建立你的第一個 PHP 網頁｜PHP 教學 #9",
+        "description": "用 PHP 建立你的第一個網頁，並透過內建伺服器在瀏覽器中開啟。\n\n✅ 用 php -S localhost:8083 啟動本機伺服器\n✅ 用 echo 輸出 HTML\n✅ 用 date() 顯示日期和時間\n✅ 設定時區\n\n{chapters}\n\n👉 安裝 PHP（法語）： lien-episode-1\n👉 字串與變數插值（法語）： lien-episode-4\n本影片以法語講解，提供英語音軌和英語字幕。\n\n#PHP #PHP教學 #程式設計入門",
+        "chapters": [
+          "開場介紹",
+          "PHP 內建伺服器（php -S）",
+          "用 date() 顯示日期",
+          "時間與時區",
+          "PHP 與 HTML"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "intro",
+      "narration": [
+        "Et salut à toutes et à tous, c'est Pierre ! Et aujourd'hui on se retrouve pour un tutoriel sur comment créer sa première page web en PHP.",
+        "J'ouvre un éditeur de code",
+        "Et je crée un fichier index.php."
+      ],
+      "translations": {
+        "en": [
+          "Hi everyone, this is {fr:Pierre}! And today we're back with a tutorial about how to create your first web page in PHP.",
+          "I open a code editor",
+          "And I create an index.php file."
+        ]
+      },
+      "left": {
+        "type": "tutorials",
+        "open_file": "index.php"
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          ""
+        ],
+        "active_line": 2,
+        "save_as": "index.php"
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/features.commandline.webserver.php",
+        "kicker": "Documentation PHP · Ligne de commande",
+        "heading": "Serveur web interne",
+        "description": "PHP contient un petit serveur web, fait pour le développement.",
+        "code": "php -S localhost:8083"
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "goal",
+      "narration": [
+        "Moi ce que je veux faire, c'est une page web qui affiche la date du jour.",
+        "Pour commencer, avec \"echo\", j'affiche \"Bonjour\" dans une balise h1, qui est une balise HTML représentant le titre principal d'une page web."
+      ],
+      "translations": {
+        "en": [
+          "What I want to make is a web page that shows today's date.",
+          "To start, with \"echo\", I display \"{fr:Bonjour}\", which means hello, inside an h1 tag, an HTML tag for the main title of a web page."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "echo \"<h1>Bonjour !</h1>\";"
+        ],
+        "active_line": 3
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 3
+        }
+      ],
+      "type_line": 2
+    },
+    {
+      "id": "run-console",
+      "narration": [
+        "Si j'exécute dans la console,",
+        "on voit les balises écrites telles quelles, parce que la console n'est pas un navigateur."
+      ],
+      "translations": {
+        "en": [
+          "If I run it in the console,",
+          "we see the tags written as they are, because the console is not a browser."
+        ]
+      },
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php index.php",
+            "output": [
+              "<h1>Bonjour !</h1>"
+            ]
+          }
+        ]
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "target": "output-1"
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "unreachable",
+      "narration": [
+        "Et si j'ouvre mon navigateur sur \"localhost\", il n'y a rien pour l'instant.",
+        "\"localhost\" c'est l'adresse de mon propre ordinateur."
+      ],
+      "translations": {
+        "en": [
+          "And if I open my browser on \"localhost\", there is nothing for now.",
+          "\"localhost\" is the address of my own computer."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Ce site est inaccessible",
+        "text": "localhost n'autorise pas la connexion."
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "heading"
+        }
+      ]
+    },
+    {
+      "id": "server",
+      "narration": [
+        "Du coup je lance un serveur, avec la commande PHP, tiret S majuscule, puis \"localhost\", deux points, 8083.",
+        "8083 c'est le port, c'est un peu comme une chaîne de télé, on peut se brancher dessus pour diffuser le projet.",
+        "On peut choisir à peu près ce qu'on veut, mais je vous recommande de choisir le même que moi pour commencer.",
+        "Le serveur est démarré, et il tourne tant que je laisse la console ouverte."
+      ],
+      "translations": {
+        "en": [
+          "So I start a server, with the command PHP, dash capital S, then \"localhost\", colon, 8083.",
+          "8083 is the port, it's a bit like a TV channel, we can tune in to it to broadcast the project.",
+          "You can choose pretty much any number you want, but I recommend using the same one as me to begin with.",
+          "The server has started, and it runs as long as I keep the console open."
+        ]
+      },
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php index.php",
+            "output": [
+              "<h1>Bonjour !</h1>"
+            ]
+          },
+          {
+            "command": "php -S localhost:8083",
+            "output": [
+              "[Thu Dec 31 14:20:00 2026] PHP 8.4.1",
+              "Development Server (http://localhost:8083)",
+              "started"
+            ]
+          }
+        ],
+        "prompt_active": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "target": "command-2"
+        },
+        {
+          "at": 4,
+          "band": "middle",
+          "target": "output-2"
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "first-page",
+      "narration": [
+        "Si j'actualise la page, on voit bien le titre \"Bonjour\".",
+        "Le navigateur a demandé la page, PHP a exécuté index.php, et il lui a renvoyé le résultat."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh the page, we can see the title \"{fr:Bonjour}\".",
+          "The browser asked for the page, PHP ran index.php, and sent it back the result."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Bonjour !"
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "heading"
+        }
+      ]
+    },
+    {
+      "id": "date-variable",
+      "narration": [
+        "Maintenant je veux la date. Je crée une variable \"$date\", et j'utilise la fonction \"date\"."
+      ],
+      "translations": {
+        "en": [
+          "Now I want the date. I create a variable \"$date\", and I use the \"date\" function."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$date = date(\"d/m/Y\");",
+          "",
+          "echo \"<h1>Bonjour !</h1>\";"
+        ],
+        "active_line": 3
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "date-format",
+      "narration": [
+        "Entre parenthèses je mets le format : petit d pour le jour,",
+        "petit m pour le mois,",
+        "et grand Y pour l'année."
+      ],
+      "translations": {
+        "en": [
+          "Between parentheses I put the format: lowercase d for the day,",
+          "lowercase m for the month,",
+          "and capital Y for the year."
+        ]
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/datetime.format.php",
+        "kicker": "Documentation PHP · Dates",
+        "heading": "date",
+        "description": "Renvoie la date ou l'heure, dans le format demandé.",
+        "table": {
+          "label": "Les formats de la date",
+          "rows": [
+            [
+              "d",
+              "le jour : 31"
+            ],
+            [
+              "m",
+              "le mois : 12"
+            ],
+            [
+              "Y",
+              "l'année : 2026"
+            ]
+          ]
+        }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "row-1"
+        },
+        {
+          "at": 2,
+          "band": "right",
+          "target": "row-2"
+        },
+        {
+          "at": 3,
+          "band": "right",
+          "target": "row-3"
+        }
+      ]
+    },
+    {
+      "id": "date-echo",
+      "narration": [
+        "Ensuite j'affiche la date dans un paragraphe. Entre guillemets doubles, PHP remplace la variable par sa valeur.",
+        "Pour plus d'informations sur les chaînes de caractères et l'interpolation de variables, j'ai déjà posté un tutoriel à ce sujet, le lien est dans la description."
+      ],
+      "translations": {
+        "en": [
+          "Then I display the date in a paragraph. Between double quotes, PHP replaces the variable with its value.",
+          "For more about strings and variable interpolation, I have already posted a tutorial on the subject, the link is in the description."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$date = date(\"d/m/Y\");",
+          "",
+          "echo \"<h1>Bonjour !</h1>\";",
+          "echo \"<p>Nous sommes le $date</p>\";"
+        ],
+        "active_line": 6
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 6
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "date-page",
+      "narration": [
+        "Si j'actualise, on voit bien la date du jour, sans avoir relancé le serveur."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh, we can see today's date, without having restarted the server."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Bonjour !",
+        "text": [
+          "Nous sommes le 31/12/2026"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text"
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "narration": [
+        "On peut aussi afficher l'heure, avec le format grand H pour les heures, deux points, petit i pour les minutes."
+      ],
+      "translations": {
+        "en": [
+          "We can also display the time, with the format capital H for the hours, colon, lowercase i for the minutes."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$date = date(\"d/m/Y\");",
+          "$heure = date(\"H:i\");",
+          "",
+          "echo \"<h1>Bonjour !</h1>\";",
+          "echo \"<p>Nous sommes le $date</p>\";",
+          "echo \"<p>Il est $heure</p>\";"
+        ],
+        "active_line": 8
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "wrong-time",
+      "narration": [
+        "Attention : chez moi il est 15h30, et la page affiche 14h30.",
+        "C'est parce que par défaut, PHP utilise souvent l'heure universelle."
+      ],
+      "translations": {
+        "en": [
+          "Careful: where I am it is half past three in the afternoon, and the page shows half past two.",
+          "That's because by default, PHP often uses universal time."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Bonjour !",
+        "text": [
+          "Nous sommes le 31/12/2026",
+          "Il est 14:30"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text-2"
+        }
+      ]
+    },
+    {
+      "id": "timezone",
+      "narration": [
+        "Du coup j'indique mon fuseau horaire, \"Europe/Paris\", avant d'utiliser la fonction \"date\"."
+      ],
+      "translations": {
+        "en": [
+          "So I set my time zone, \"Europe/Paris\", before using the \"date\" function."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "date_default_timezone_set(",
+          "    \"Europe/Paris\"",
+          ");",
+          "",
+          "$date = date(\"d/m/Y\");",
+          "$heure = date(\"H:i\");",
+          "",
+          "echo \"<h1>Bonjour !</h1>\";",
+          "echo \"<p>Nous sommes le $date</p>\";",
+          "echo \"<p>Il est $heure</p>\";"
+        ],
+        "active_line": 5
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "right-time",
+      "narration": [
+        "Si j'actualise à nouveau, on a la bonne heure."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh again, we have the right time."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Bonjour !",
+        "text": [
+          "Nous sommes le 31/12/2026",
+          "Il est 15:30"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text-2"
+        }
+      ]
+    },
+    {
+      "id": "php-vs-html",
+      "narration": [
+        "Et en fait le navigateur ne voit jamais le code PHP, il reçoit seulement le HTML que le code a produit."
+      ],
+      "translations": {
+        "en": [
+          "And in fact the browser never sees the PHP code, it only receives the HTML that the code produced."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "date_default_timezone_set(",
+          "    \"Europe/Paris\"",
+          ");",
+          "",
+          "$date = date(\"d/m/Y\");",
+          "$heure = date(\"H:i\");",
+          "",
+          "echo \"<h1>Bonjour !</h1>\";",
+          "echo \"<p>Nous sommes le $date</p>\";",
+          "echo \"<p>Il est $heure</p>\";"
+        ],
+        "highlight": [
+          12,
+          12
+        ],
+        "cursor": false
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/",
+        "kicker": "PHP et HTML",
+        "heading": "Côté serveur",
+        "description": "PHP s'exécute sur le serveur. Le navigateur reçoit le résultat.",
+        "example": {
+          "label": "Le code PHP, puis le HTML reçu",
+          "code": "echo \"<p>Il est $heure</p>\";",
+          "result": "<p>Il est 15:30</p>"
+        }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "example"
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "narration": [
+        "Pour arrêter le serveur, dans la console, je fais contrôle C."
+      ],
+      "translations": {
+        "en": [
+          "To stop the server, in the console, I press control C."
+        ]
+      },
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php index.php",
+            "output": [
+              "<h1>Bonjour !</h1>"
+            ]
+          },
+          {
+            "command": "php -S localhost:8083",
+            "output": [
+              "[Thu Dec 31 14:20:00 2026] PHP 8.4.1",
+              "Development Server (http://localhost:8083)",
+              "started",
+              "^C"
+            ]
+          }
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "target": "output-2"
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "stopped",
+      "narration": [
+        "Et si j'actualise, la page n'est plus accessible."
+      ],
+      "translations": {
+        "en": [
+          "And if I refresh, the page is no longer reachable."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Ce site est inaccessible",
+        "text": "localhost n'autorise pas la connexion."
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "heading"
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "narration": [
+        "Ce serveur est très pratique pour développer, mais il n'est pas fait pour mettre un site en ligne.",
+        "Si PHP n'est pas encore installé chez vous, j'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.",
+        "C'était Pierre, merci d'avoir regardé ce tuto, et je vous dis à la prochaine !"
+      ],
+      "translations": {
+        "en": [
+          "This server is very handy for development, but it is not made for putting a website online.",
+          "If PHP is not installed on your computer yet, I posted a tutorial about that, the link is in the description.",
+          "This was {fr:Pierre}, thanks for watching this tutorial, and see you next time!"
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "date_default_timezone_set(",
+          "    \"Europe/Paris\"",
+          ");",
+          "",
+          "$date = date(\"d/m/Y\");",
+          "$heure = date(\"H:i\");",
+          "",
+          "echo \"<h1>Bonjour !</h1>\";",
+          "echo \"<p>Nous sommes le $date</p>\";",
+          "echo \"<p>Il est $heure</p>\";"
+        ],
+        "cursor": false,
+        "typed": false
+      },
+      "type_line": 1
+    }
+  ]
+}

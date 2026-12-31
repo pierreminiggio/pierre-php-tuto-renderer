@@ -131,7 +131,7 @@ A step is one screen plus what is said while it is shown. Optional keys of a ste
 - `type_line`: the narration line (from 1) during which the typing happens; by default the last one. The lines after it are said once everything is typed and shown (plus 0.5 s): `["Si j'exécute,", "on voit bien le message."]` with `type_line: 1` types the command while the first line is said, then says what happens when the result is on screen.
 - In a band, `"typed": false` makes the screen appear at once instead of being typed.
 
-**Typing.** What is new in the middle band compared with the last screen of the same kind is typed key by key (with keyboard sounds): new lines (Enter, auto-indent), the characters added to a line, a value that is erased then retyped, deleted lines. In a console, the command is typed, Enter is pressed, then the output appears; a console that does not continue the previous one is cleared and typed again. The first step is never typed. The first step defines the three bands; a band left out of a later step keeps its previous state. Step ids are unique (`a-z`, `0-9`, `-`, `_`).
+**Typing.** What is new in the middle band compared with the last screen of the same kind is typed key by key (with keyboard sounds): new lines (Enter, auto-indent), the characters added to a line, a value that is erased then retyped, deleted lines. In a console, the command is typed, Enter is pressed, then the output appears; output added to the last command (such as `^C`) just appears; a console that does not continue the previous one is cleared and typed again. The first step is never typed. The first step defines the three bands; a band left out of a later step keeps its previous state. Step ids are unique (`a-z`, `0-9`, `-`, `_`).
 
 ## The screen
 
@@ -148,7 +148,7 @@ A step is one screen plus what is said while it is shown. Optional keys of a ste
 - `code`: `tabs`, `active_tab`, `lines`, optional `active_line` (with a caret unless `cursor` is `false`), optional `highlight` (`[first, last]`). Lines of at most 40 characters.
 - `terminal`: `entries` (`command`, `output`), optional `user`, `cwd`, `branch`, `title`, `prompt_active`.
 - `doc`: `heading`, optional `url`, `kicker`, `description`, `code`, `table` (`label`, `rows`), `sections` (`label`, `text`), `example` (`label`, `code`, `result`).
-- `web`: `url`, `heading`, `text`, `field_label`, `field_value`, `button`.
+- `web`: `url`, `heading`, `text` (one paragraph, or a list of them: targets `text`, `text-2`...), `field_label`, `field_value`, `button`.
 
 Fonts (Inter and JetBrains Mono, SIL Open Font License) are bundled in `assets/fonts/`.
 
