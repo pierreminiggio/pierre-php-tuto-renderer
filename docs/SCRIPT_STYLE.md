@@ -52,6 +52,7 @@ Rules of the progression:
 The voice is a cloned voice; the text is what it reads, so write it to be spoken.
 
 - **Symbols are spoken in words, so describe them.** `>`, `<`, `>=`, `<=` are never read as symbols in the explanation: "plus grand que, via le chevron fermant", "plus petit ou égal, via le chevron ouvrant suivi d'un égal". Each operator gets its meaning **and** the way to write it. `==` and `!=` may be written in quotes in the narration (they are read "double égal" and "point d'exclamation égal").
+- **Pause between a name and how it is written.** Put a comma after each operator's name, before its description: "plus grand que, via le chevron fermant,", never "plus grand que via le chevron fermant,".
 - **One item per line in a list.** A line that ends with a comma gives a pause of 0.3 s in the video, so the list is spoken with its pauses on the commas: put each operator on its own line.
 - **Do not end a line on a lone English keyword.** After a single keyword (`if`, `true`) the voice model tends to add babble or a stray syllable. Put the keyword inside a sentence, followed by words.
 - **No article before a line that starts with code** ("la condition est vraie : echo", not "…vraie : un echo").

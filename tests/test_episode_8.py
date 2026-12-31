@@ -216,7 +216,7 @@ def test_pierre_is_said_in_french_in_the_english_track():
 
 def test_the_comparison_operators_are_described_by_their_symbols():
     assert narration("operators")[:4] == [
-        "Pour comparer on a les opérateurs plus grand que via le chevron fermant,",
-        "plus petit que via le chevron ouvrant,",
-        "plus grand ou égal via le chevron fermant suivi d'un égal,",
-        "plus petit ou égal via le chevron ouvrant suivi d'un égal."]
+        "Pour comparer on a les opérateurs plus grand que, via le chevron fermant,",
+        "plus petit que, via le chevron ouvrant,",
+        "plus grand ou égal, via le chevron fermant suivi d'un égal,",
+        "plus petit ou égal, via le chevron ouvrant suivi d'un égal."]
