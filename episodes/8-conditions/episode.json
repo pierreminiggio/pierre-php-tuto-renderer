@@ -598,18 +598,18 @@
     {
       "id": "operators",
       "narration": [
-        "Pour comparer, on a les opérateurs \"plus grand que\",",
-        "\"plus petit que\",",
-        "\"plus grand ou égal\",",
-        "\"plus petit ou égal\".",
+        "Pour comparer on a les opérateurs plus grand que via le chevron fermant,",
+        "plus petit que via le chevron ouvrant,",
+        "plus grand ou égal via le chevron fermant suivi d'un égal,",
+        "plus petit ou égal via le chevron ouvrant suivi d'un égal.",
         "Pour tester si deux valeurs sont égales on utilise \"==\", et pour tester si elles sont différentes, \"!=\"."
       ],
       "translations": {
         "en": [
-          "To compare, we have the operators \"greater than\",",
-          "\"less than\",",
-          "\"greater than or equal to\",",
-          "\"less than or equal to\".",
+          "To compare, we have the operators greater than, using the closing angle bracket,",
+          "less than, using the opening angle bracket,",
+          "greater than or equal to, using the closing angle bracket followed by an equals sign,",
+          "less than or equal to, using the opening angle bracket followed by an equals sign.",
           "To test whether two values are equal we use \"==\", and to test whether they are different, \"!=\"."
         ]
       },

@@ -212,3 +212,11 @@ def test_pierre_is_said_in_french_in_the_english_track():
     said = [job for job in plan_jobs(episode, ("en",)) if job.track == "en" and "Pierre" in job.text]
     assert len(said) == 2
     assert all(job.lang == "fr" and job.text.rstrip(".,!") == "Pierre" for job in said)
+
+
+def test_the_comparison_operators_are_described_by_their_symbols():
+    assert narration("operators")[:4] == [
+        "Pour comparer on a les opérateurs plus grand que via le chevron fermant,",
+        "plus petit que via le chevron ouvrant,",
+        "plus grand ou égal via le chevron fermant suivi d'un égal,",
+        "plus petit ou égal via le chevron ouvrant suivi d'un égal."]
