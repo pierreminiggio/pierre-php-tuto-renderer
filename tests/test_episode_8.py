@@ -220,3 +220,13 @@ def test_the_comparison_operators_are_described_by_their_symbols():
         "plus petit que, via le chevron ouvrant,",
         "plus grand ou égal, via le chevron fermant suivi d'un égal,",
         "plus petit ou égal, via le chevron ouvrant suivi d'un égal."]
+
+
+def test_the_mouse_goes_down_the_table_one_row_per_operator():
+    episode, _ = steps()
+    step = next(s for s in episode.steps if s.id == "operators")
+    assert [(p["at"], p["band"], p["target"]) for p in step.pointer] == [
+        (number, "right", f"row-{number}") for number in range(1, 7)]
+    for line, operator in zip(step.narration[4:], ('"=="', '"!="')):
+        assert operator in line
+    assert len(step.translations["en"]) == len(step.narration) == 6

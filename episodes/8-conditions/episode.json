@@ -602,7 +602,8 @@
         "plus petit que, via le chevron ouvrant,",
         "plus grand ou égal, via le chevron fermant suivi d'un égal,",
         "plus petit ou égal, via le chevron ouvrant suivi d'un égal.",
-        "Pour tester si deux valeurs sont égales on utilise \"==\", et pour tester si elles sont différentes, \"!=\"."
+        "Pour tester si deux valeurs sont égales on utilise \"==\",",
+        "et pour tester si elles sont différentes, \"!=\"."
       ],
       "translations": {
         "en": [
@@ -610,7 +611,8 @@
           "less than, using the opening angle bracket,",
           "greater than or equal to, using the closing angle bracket followed by an equals sign,",
           "less than or equal to, using the opening angle bracket followed by an equals sign.",
-          "To test whether two values are equal we use \"==\", and to test whether they are different, \"!=\"."
+          "To test whether two values are equal we use \"==\",",
+          "and to test whether they are different, \"!=\"."
         ]
       },
       "right": {
@@ -652,7 +654,32 @@
         {
           "at": 1,
           "band": "right",
-          "target": "table"
+          "target": "row-1"
+        },
+        {
+          "at": 2,
+          "band": "right",
+          "target": "row-2"
+        },
+        {
+          "at": 3,
+          "band": "right",
+          "target": "row-3"
+        },
+        {
+          "at": 4,
+          "band": "right",
+          "target": "row-4"
+        },
+        {
+          "at": 5,
+          "band": "right",
+          "target": "row-5"
+        },
+        {
+          "at": 6,
+          "band": "right",
+          "target": "row-6"
         }
       ]
     },

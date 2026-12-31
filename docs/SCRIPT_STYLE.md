@@ -45,7 +45,7 @@ Rules of the progression:
 - **Say the code the way you would say it to a friend**, not character by character. The braces are "des accolades", the parentheses "entre parenthèses". Do not dictate every line.
 - **Messages printed by the program** are quoted too, and are the same in the code and in the narration (`"Tu es mineur"`).
 - **The mouse** follows what is said: set a `pointer` on the line where the narration speaks about an element (the table of operators, the heading `===`).
-- **A screen that is said before it changes**: keep the editor on screen while the code is being said, move to the console on the line that talks about the result ("on voit bien…").
+- **In a list shown in a table, the mouse follows item by item.** One narration line per row, and a `pointer` on `row-<n>` for each line, so the mouse goes down as the next item starts.\n- **A screen that is said before it changes**: keep the editor on screen while the code is being said, move to the console on the line that talks about the result ("on voit bien…").
 
 ## Writing for the voice
 

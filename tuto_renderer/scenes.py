@@ -323,7 +323,8 @@ def _right_doc(state: dict) -> str:
     table = state.get("table")
     if table:
         label = f'<div class="label">{_e(table.get("label"))}</div>' if table.get("label") else ""
-        rows = "".join(f"<tr><td>{_e(left)}</td><td>{_e(right)}</td></tr>" for left, right in table.get("rows") or [])
+        rows = "".join(f'<tr data-target="row-{number}"><td>{_e(left)}</td><td>{_e(right)}</td></tr>'
+                       for number, (left, right) in enumerate(table.get("rows") or [], 1))
         blocks.append(f'<div class="section">{label}<table class="ops" data-target="table">{rows}</table></div>')
     for number, section in enumerate(state.get("sections") or [], start=1):
         blocks.append(f'<div class="section" data-target="section-{number}"><div class="label">{_e(section.get("label"))}</div>'

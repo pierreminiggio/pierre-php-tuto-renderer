@@ -281,3 +281,10 @@ class TestTypingAndTargets:
     def test_the_page_reports_the_geometry_of_its_targets_in_the_dom(self):
         html = scene()
         assert "document.fonts.ready" in html and "tag.id='geometry'" in html and "data-target" in html
+
+
+def test_each_row_of_a_table_is_a_pointer_target():
+    from tuto_renderer.scenes import _right_doc
+    html = _right_doc({"heading": "Opérateurs", "table": {"rows": [["$a > $b", "plus grand que"],
+                                                             ["$a < $b", "plus petit que"]]}})
+    assert '<tr data-target="row-1"><td>' in html and '<tr data-target="row-2"><td>' in html
