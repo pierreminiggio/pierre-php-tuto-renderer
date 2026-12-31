@@ -34,7 +34,7 @@ When the middle band changes between `code` and `terminal`, an Alt+Tab popup is 
 
 ## YouTube titles and descriptions
 
-The optional `"youtube"` block of an episode holds a `title`, a `description` and chapter names for `fr`, `en`, `es`, `de`, `it`, `zh-Hans` and `zh-Hant`, and the ids of the steps that start a chapter. The video job writes one file per language (title, blank line, description) in `out/youtube/metadata`. `{chapters}` in a description becomes the timed list of chapters.
+The optional `"youtube"` block of an episode holds a `title`, a `description` and chapter names for `fr`, `en`, `es`, `de`, `it`, `zh-Hans` and `zh-Hant`, and the ids of the steps that start a chapter. The video job writes one file per language (title, blank line, description) in `out/youtube/metadata`. `{chapters}` in a description becomes the timed list of chapters, and `{docs}` the links of the php.net pages shown on screen (required when the episode shows one).
 
 A link to another episode is written as the placeholder `lien-episode-[number]` (for example `lien-episode-7`), to be replaced by the real link when publishing.
 

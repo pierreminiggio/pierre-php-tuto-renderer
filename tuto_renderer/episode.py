@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .languages import BASE_LANGUAGE, EXTRA_LANGUAGES, split_languages
-from .youtube import check as check_youtube
+from .youtube import check as check_youtube, documentation_links
 
 FIRST_EPISODE_NUMBER = 8  # 7 episodes were published before this repository existed
 
@@ -225,7 +225,8 @@ def load_episode(root: Path, name: str) -> Episode:
         raise EpisodeError(problems)
     youtube = data.get("youtube")
     if youtube is not None:
-        problems = check_youtube(youtube, [step.id for step in steps])
+        problems = check_youtube(youtube, [step.id for step in steps],
+                                 documentation_links(step.right for step in steps))
         if problems:
             raise EpisodeError(problems)
     return Episode(number=number, slug=slug, title=title, title_file=title_file, steps=tuple(steps), youtube=youtube)

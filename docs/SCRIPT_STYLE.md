@@ -62,6 +62,11 @@ The voice is a cloned voice; the text is what it reads, so write it to be spoken
 - **Numbers and punctuation**: write what is said ("18", "15"); keep the commas where Pierre would breathe, and the colon before a code sample.
 - **Translations** (`en` and others) follow the same lines one for one; code symbols are written in words in the languages the renderer does not spell out.
 
+## Documentation pages
+
+- **Every php.net page shown on screen is linked towards the end of each description**: put `{docs}` in the seven descriptions, before the hashtags. It is replaced by the links of the episode, each once, in order. An episode that shows a page without it is refused.
+- **Show only pages that exist**, with their real address: the address on screen becomes a public link. Check a new one before using it.
+
 ## Reusing audio
 
 Every new voice must be generated, listened to and approved, so an earlier one is reused whenever possible. The order matters:
@@ -102,4 +107,5 @@ Every new voice must be generated, listened to and approved, so an earlier one i
 - [ ] Pitfalls start with "Attention :" and come with an example; one clear recommendation follows.
 - [ ] The episode is understandable alone; any link to another episode is optional, late, and uses the `lien-episode-[number]` placeholder.
 - [ ] The script is finished, then `python -m tuto_renderer reuse` was run: no translation is reported as different, and no sentence was rewritten to match old audio.
+- [ ] Every documentation address is a real page, and each description has `{docs}`.
 - [ ] `python -m tuto_renderer validate` passes, and the pointer targets exist.

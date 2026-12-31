@@ -26,3 +26,8 @@ def test_the_audio_reuse_rule_is_written_down():
     assert "## Reusing audio" in guide and "python -m tuto_renderer reuse" in guide
     for name in ("AGENTS.md", "README.md"):
         assert "tuto_renderer reuse" in (ROOT / name).read_text(encoding="utf-8"), name
+
+
+def test_the_documentation_links_rule_is_written_down():
+    for name in (GUIDE, ROOT / "AGENTS.md", ROOT / "README.md"):
+        assert "{docs}" in Path(name).read_text(encoding="utf-8"), name

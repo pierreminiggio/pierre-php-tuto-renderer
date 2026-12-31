@@ -14,7 +14,7 @@
     "languages": {
       "fr": {
         "title": "Créer sa première page web en PHP avec php -S (Apprendre PHP #9)",
-        "description": "Crée ta première page web en PHP et affiche-la dans ton navigateur avec le serveur intégré.\n\n✅ Lancer un serveur local avec php -S localhost:8083\n✅ Afficher du HTML avec echo\n✅ Afficher la date et l'heure avec date()\n✅ Régler le fuseau horaire\n\n{chapters}\n\n👉 Installer PHP : lien-episode-1\n👉 Chaînes de caractères et interpolation de variables : lien-episode-4\nSérie « Apprendre PHP » pour débutants.\n\n#PHP #ApprendrePHP #Programmation #TutoPHP",
+        "description": "Crée ta première page web en PHP et affiche-la dans ton navigateur avec le serveur intégré.\n\n✅ Lancer un serveur local avec php -S localhost:8083\n✅ Afficher du HTML avec echo\n✅ Afficher la date et l'heure avec date()\n✅ Régler le fuseau horaire\n\n{chapters}\n\n👉 Installer PHP : lien-episode-1\n👉 Chaînes de caractères et interpolation de variables : lien-episode-4\nSérie « Apprendre PHP » pour débutants.\n\n📚 La documentation vue dans la vidéo :\n{docs}\n\n#PHP #ApprendrePHP #Programmation #TutoPHP",
         "chapters": [
           "Introduction",
           "Le serveur PHP (php -S)",
@@ -25,7 +25,7 @@
       },
       "en": {
         "title": "Your First Web Page in PHP with php -S | PHP for Beginners #9",
-        "description": "Create your first web page in PHP and open it in your browser with the built-in server.\n\n✅ Starting a local server with php -S localhost:8083\n✅ Displaying HTML with echo\n✅ Showing the date and time with date()\n✅ Setting the time zone\n\n{chapters}\n\n👉 Installing PHP (in French): lien-episode-1\n👉 Strings and variable interpolation (in French): lien-episode-4\nThe video is in French, with an English audio track and subtitles.\n\n#PHP #LearnPHP #Programming #PHPTutorial",
+        "description": "Create your first web page in PHP and open it in your browser with the built-in server.\n\n✅ Starting a local server with php -S localhost:8083\n✅ Displaying HTML with echo\n✅ Showing the date and time with date()\n✅ Setting the time zone\n\n{chapters}\n\n👉 Installing PHP (in French): lien-episode-1\n👉 Strings and variable interpolation (in French): lien-episode-4\nThe video is in French, with an English audio track and subtitles.\n\n📚 Documentation shown in the video (in French):\n{docs}\n\n#PHP #LearnPHP #Programming #PHPTutorial",
         "chapters": [
           "Introduction",
           "The PHP server (php -S)",
@@ -36,7 +36,7 @@
       },
       "es": {
         "title": "Tu primera página web en PHP con php -S | PHP desde cero #9",
-        "description": "Crea tu primera página web en PHP y ábrela en el navegador con el servidor integrado.\n\n✅ Iniciar un servidor local con php -S localhost:8083\n✅ Mostrar HTML con echo\n✅ Mostrar la fecha y la hora con date()\n✅ Configurar la zona horaria\n\n{chapters}\n\n👉 Instalar PHP (en francés): lien-episode-1\n👉 Cadenas e interpolación de variables (en francés): lien-episode-4\nVídeo en francés, con pista de audio y subtítulos en inglés.\n\n#PHP #AprenderPHP #Programación #TutorialPHP",
+        "description": "Crea tu primera página web en PHP y ábrela en el navegador con el servidor integrado.\n\n✅ Iniciar un servidor local con php -S localhost:8083\n✅ Mostrar HTML con echo\n✅ Mostrar la fecha y la hora con date()\n✅ Configurar la zona horaria\n\n{chapters}\n\n👉 Instalar PHP (en francés): lien-episode-1\n👉 Cadenas e interpolación de variables (en francés): lien-episode-4\nVídeo en francés, con pista de audio y subtítulos en inglés.\n\n📚 Documentación vista en el vídeo (en francés):\n{docs}\n\n#PHP #AprenderPHP #Programación #TutorialPHP",
         "chapters": [
           "Introducción",
           "El servidor de PHP (php -S)",
@@ -47,7 +47,7 @@
       },
       "de": {
         "title": "Deine erste Webseite in PHP mit php -S | PHP für Anfänger #9",
-        "description": "Erstelle deine erste Webseite in PHP und öffne sie mit dem eingebauten Server im Browser.\n\n✅ Einen lokalen Server mit php -S localhost:8083 starten\n✅ HTML mit echo ausgeben\n✅ Datum und Uhrzeit mit date() anzeigen\n✅ Die Zeitzone einstellen\n\n{chapters}\n\n👉 PHP installieren (auf Französisch): lien-episode-1\n👉 Strings und Variableninterpolation (auf Französisch): lien-episode-4\nDas Video ist auf Französisch, mit englischer Tonspur und englischen Untertiteln.\n\n#PHP #PHPLernen #Programmieren #PHPTutorial",
+        "description": "Erstelle deine erste Webseite in PHP und öffne sie mit dem eingebauten Server im Browser.\n\n✅ Einen lokalen Server mit php -S localhost:8083 starten\n✅ HTML mit echo ausgeben\n✅ Datum und Uhrzeit mit date() anzeigen\n✅ Die Zeitzone einstellen\n\n{chapters}\n\n👉 PHP installieren (auf Französisch): lien-episode-1\n👉 Strings und Variableninterpolation (auf Französisch): lien-episode-4\nDas Video ist auf Französisch, mit englischer Tonspur und englischen Untertiteln.\n\n📚 Dokumentation aus dem Video (auf Französisch):\n{docs}\n\n#PHP #PHPLernen #Programmieren #PHPTutorial",
         "chapters": [
           "Einleitung",
           "Der PHP-Server (php -S)",
@@ -58,7 +58,7 @@
       },
       "it": {
         "title": "La tua prima pagina web in PHP con php -S | PHP per principianti #9",
-        "description": "Crea la tua prima pagina web in PHP e aprila nel browser con il server integrato.\n\n✅ Avviare un server locale con php -S localhost:8083\n✅ Mostrare HTML con echo\n✅ Mostrare data e ora con date()\n✅ Impostare il fuso orario\n\n{chapters}\n\n👉 Installare PHP (in francese): lien-episode-1\n👉 Stringhe e interpolazione di variabili (in francese): lien-episode-4\nVideo in francese, con traccia audio e sottotitoli in inglese.\n\n#PHP #ImparaPHP #Programmazione #TutorialPHP",
+        "description": "Crea la tua prima pagina web in PHP e aprila nel browser con il server integrato.\n\n✅ Avviare un server locale con php -S localhost:8083\n✅ Mostrare HTML con echo\n✅ Mostrare data e ora con date()\n✅ Impostare il fuso orario\n\n{chapters}\n\n👉 Installare PHP (in francese): lien-episode-1\n👉 Stringhe e interpolazione di variabili (in francese): lien-episode-4\nVideo in francese, con traccia audio e sottotitoli in inglese.\n\n📚 Documentazione vista nel video (in francese):\n{docs}\n\n#PHP #ImparaPHP #Programmazione #TutorialPHP",
         "chapters": [
           "Introduzione",
           "Il server PHP (php -S)",
@@ -69,7 +69,7 @@
       },
       "zh-Hans": {
         "title": "用 php -S 创建你的第一个 PHP 网页｜PHP 教程 #9",
-        "description": "用 PHP 创建你的第一个网页，并通过内置服务器在浏览器中打开。\n\n✅ 用 php -S localhost:8083 启动本地服务器\n✅ 用 echo 输出 HTML\n✅ 用 date() 显示日期和时间\n✅ 设置时区\n\n{chapters}\n\n👉 安装 PHP（法语）： lien-episode-1\n👉 字符串与变量插值（法语）： lien-episode-4\n本视频为法语讲解，提供英语音轨和英语字幕。\n\n#PHP #PHP教程 #编程入门",
+        "description": "用 PHP 创建你的第一个网页，并通过内置服务器在浏览器中打开。\n\n✅ 用 php -S localhost:8083 启动本地服务器\n✅ 用 echo 输出 HTML\n✅ 用 date() 显示日期和时间\n✅ 设置时区\n\n{chapters}\n\n👉 安装 PHP（法语）： lien-episode-1\n👉 字符串与变量插值（法语）： lien-episode-4\n本视频为法语讲解，提供英语音轨和英语字幕。\n\n📚 视频中展示的文档（法语）：\n{docs}\n\n#PHP #PHP教程 #编程入门",
         "chapters": [
           "开场介绍",
           "PHP 内置服务器（php -S）",
@@ -80,7 +80,7 @@
       },
       "zh-Hant": {
         "title": "用 php -S 建立你的第一個 PHP 網頁｜PHP 教學 #9",
-        "description": "用 PHP 建立你的第一個網頁，並透過內建伺服器在瀏覽器中開啟。\n\n✅ 用 php -S localhost:8083 啟動本機伺服器\n✅ 用 echo 輸出 HTML\n✅ 用 date() 顯示日期和時間\n✅ 設定時區\n\n{chapters}\n\n👉 安裝 PHP（法語）： lien-episode-1\n👉 字串與變數插值（法語）： lien-episode-4\n本影片以法語講解，提供英語音軌和英語字幕。\n\n#PHP #PHP教學 #程式設計入門",
+        "description": "用 PHP 建立你的第一個網頁，並透過內建伺服器在瀏覽器中開啟。\n\n✅ 用 php -S localhost:8083 啟動本機伺服器\n✅ 用 echo 輸出 HTML\n✅ 用 date() 顯示日期和時間\n✅ 設定時區\n\n{chapters}\n\n👉 安裝 PHP（法語）： lien-episode-1\n👉 字串與變數插值（法語）： lien-episode-4\n本影片以法語講解，提供英語音軌和英語字幕。\n\n📚 影片中展示的文件（法語）：\n{docs}\n\n#PHP #PHP教學 #程式設計入門",
         "chapters": [
           "開場介紹",
           "PHP 內建伺服器（php -S）",
@@ -629,7 +629,7 @@
       },
       "right": {
         "type": "doc",
-        "url": "php.net/manual/fr/",
+        "url": "php.net/manual/fr/introduction.php",
         "kicker": "PHP et HTML",
         "heading": "Côté serveur",
         "description": "PHP s'exécute sur le serveur. Le navigateur reçoit le résultat.",

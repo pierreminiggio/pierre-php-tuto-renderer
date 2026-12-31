@@ -70,3 +70,36 @@ def test_every_description_points_to_the_link_of_episode_7():
     for language in LANGUAGES:
         text = description(episode(), language, starts(), 400.0)
         assert "lien-episode-7" in text and "LIEN" not in text, language
+
+
+def _on_screen(name):
+    """The documentation pages of an episode, read from its file, in the order they appear."""
+    data = json.loads((ROOT / "episodes" / name / "episode.json").read_text(encoding="utf-8"))
+    urls = [s["right"]["url"] for s in data["steps"] if s.get("right", {}).get("type") == "doc"]
+    return ["https://www." + url for url in dict.fromkeys(urls)]
+
+
+@pytest.mark.parametrize("name", ["8-conditions", "9-premiere-page-web"])
+def test_every_description_links_each_documentation_page_once_towards_the_end(name):
+    found = load_episode(ROOT, name)
+    times = {step.id: 20.0 * index for index, step in enumerate(found.steps)}
+    pages = _on_screen(name)
+    assert pages
+    for language in LANGUAGES:
+        text = description(found, language, times, 400.0)
+        lines = text.split("\n")
+        assert [line for line in lines if line.startswith("https://")] == pages, language
+        assert "{docs}" not in text
+        assert lines.index(pages[0]) > max(i for i, line in enumerate(lines) if "lien-episode-" in line)
+        assert lines[-1].startswith("#")  # the hashtags stay last
+
+
+def test_a_description_without_the_documentation_links_is_refused(tmp_path):
+    data = json.loads((ROOT / "episodes" / "8-conditions" / "episode.json").read_text(encoding="utf-8"))
+    text = data["youtube"]["languages"]["es"]
+    text["description"] = text["description"].replace("{docs}", "")
+    folder = tmp_path / "episodes" / "8-conditions"
+    folder.mkdir(parents=True)
+    (folder / "episode.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(EpisodeError, match=r"es description.*\{docs\}"):
+        load_episode(tmp_path, "8-conditions")
