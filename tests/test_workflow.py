@@ -129,13 +129,13 @@ def test_the_video_is_only_built_when_every_voice_is_approved():
     fetch = step_running(video, "fetch")
     assert {k: fetch["env"][k] for k in SECRETS} == SECRETS
     assert any("ffmpeg" in s.get("name", "").lower() for s in video["steps"])
-    final, tracks, subtitles = uploads(video)
+    final, tracks, subtitles, metadata = uploads(video)
     assert final["if"] == "inputs.upload_video" and final["with"]["path"] == "out/video/episode.mp4"
     # the audio tracks hold the voice, like the video: same switch
     assert tracks["if"] == "inputs.upload_video && inputs.languages != ''"
     assert tracks["with"]["path"] == "out/youtube/audio-tracks"
     assert "if" not in subtitles and subtitles["with"]["path"] == "out/youtube/subtitles"
-    assert all("${{ inputs.episode }}" in step["with"]["name"] for step in (final, tracks, subtitles))
+    assert all("${{ inputs.episode }}" in step["with"]["name"] for step in (final, tracks, subtitles, metadata))
 
 
 def test_the_frames_are_shared_with_the_video_job_through_an_artifact():

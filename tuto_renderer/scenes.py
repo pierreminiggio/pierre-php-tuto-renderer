@@ -82,6 +82,13 @@ border-radius:10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size
 .dialog .button{padding:14px 30px;border-radius:10px;font-size:22px;font-weight:700;background:#2a303c;color:#cbd2e0}
 .dialog .button.primary{background:#6a5cf0;color:#ffffff}
 .dialog .button.pressed{background:#4b3fc4;transform:scale(.95)}
+.switcher{font-family:'Inter',system-ui,sans-serif;color:#e6e9ef;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:28px;padding:34px;
+background:rgba(32,38,50,.97);border:1px solid #454e63;border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.7)}
+.win{width:380px;display:flex;flex-direction:column;gap:14px;padding:16px;border:4px solid transparent;border-radius:12px}
+.win.selected{border-color:#a99cff;background:#2c3446}
+.win .name{font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden}
+.win .thumb{height:210px;border:1px solid #2a303c;border-radius:8px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.win .thumb i{display:block;height:10px;border-radius:5px;background:#3a4356}
 .status{margin-top:auto;padding:14px 24px;border-top:1px solid #2a303c;font-size:18px;color:#9aa3b2}
 .tabs{height:48px;flex:none;display:flex;align-items:stretch;background:#1d222c;border-bottom:1px solid #2a303c;font-size:20px}
 .tab{display:flex;align-items:center;padding:0 26px;color:#9aa3b2;border-top:3px solid transparent}
@@ -351,6 +358,20 @@ def _band(name: str, inner: str, extra_class: str = "") -> str:
     return f'<section class="{classes}" data-band="{name}">{inner}</section>'
 
 
+def _switcher(episode: Episode, state: dict) -> str:
+    """The Alt+Tab popup: one miniature per window."""
+    titles = {"code": "index.php - Visual Studio Code", "terminal": f"Git Bash · /c/dev/php/{episode.number}"}
+    windows = []
+    for kind in state["windows"]:
+        marked = " selected" if kind == state["selected"] else ""
+        widths = (35, 70, 55, 80, 30) if kind == "code" else (60, 25, 45)
+        bars = "".join(f'<i style="width:{width}%"></i>' for width in widths)
+        background = "#12151c" if kind == "code" else "#000000"
+        windows.append(f'<div class="win{marked}" data-window="{kind}"><div class="name">{_e(titles[kind])}</div>'
+                       f'<div class="thumb" style="background:{background}">{bars}</div></div>')
+    return f'<div class="switcher">{"".join(windows)}</div>'
+
+
 def render_scene(episode: Episode, step: ResolvedStep, fonts_url: str) -> str:
     left = _left_tutorials(episode, step.left) if step.left["type"] == "tutorials" else _left_files(step.left)
     if step.middle["type"] == "code":
@@ -364,5 +385,6 @@ def render_scene(episode: Episode, step: ResolvedStep, fonts_url: str) -> str:
     return (
         '<!doctype html>\n<html lang="fr"><head><meta charset="utf-8">'
         f"<title>{_e(episode.title)}</title><style>\n{_fonts_css(fonts_url)}{CSS}</style></head>"
-        f'<body><div class="stage">{_band("left", left)}{middle}{right}</div>{GEOMETRY_SCRIPT}</body></html>\n'
+        f'<body><div class="stage">{_band("left", left)}{middle}{right}</div>'
+        f'{_switcher(episode, step.middle["switcher"]) if step.middle.get("switcher") else ""}{GEOMETRY_SCRIPT}</body></html>\n'
     )

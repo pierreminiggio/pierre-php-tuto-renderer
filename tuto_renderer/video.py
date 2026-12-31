@@ -24,6 +24,7 @@ from .sounds import write_typing_wav
 from .speech import shown
 from .subtitles import sbv
 from .voice import plan_jobs
+from .youtube import write_metadata
 
 LEAD_SECONDS = 0.25  # silence before the narration of a step
 TAIL_SECONDS = 0.45  # silence after it
@@ -352,6 +353,8 @@ def build_video(episode: Episode, out_dir: Path, runner: Runner | None = None, p
         (youtube / "subtitles" / f"{language}.sbv").write_text(sbv(lines), encoding="utf-8")
 
     total = sum(clip.duration for clip in clips)
+    if episode.youtube:
+        write_metadata(episode, {clip.step_id: clip.start for clip in clips}, total, youtube / "metadata")
     steps = []
     for clip, step in zip(clips, episode.steps):
         ends = clip.line_starts[1:] + [clip.duration - TAIL_SECONDS]

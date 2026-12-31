@@ -218,3 +218,10 @@ jobs:
           name: subtitles-${{ inputs.episode }}
           path: out/youtube/subtitles
           if-no-files-found: error
+
+      - name: Upload the YouTube titles and descriptions
+        uses: actions/upload-artifact@v4
+        with:
+          name: youtube-metadata-${{ inputs.episode }}
+          path: out/youtube/metadata
+          if-no-files-found: ignore

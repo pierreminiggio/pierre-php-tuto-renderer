@@ -28,6 +28,14 @@ In a `code` band, `"save_as": "index.php"` (the name of the active tab) shows th
 
 The keyboard sounds are takes cut from a recording of a real keyboard (`assets/sounds`).
 
+## Window switch
+
+When the middle band changes between `code` and `terminal`, an Alt+Tab popup is shown with its key sounds, then the step is typed. It happens during the `type_line`: set it to 1.
+
+## YouTube titles and descriptions
+
+The optional `"youtube"` block of an episode holds a `title`, a `description` and chapter names for `fr`, `en`, `es`, `de`, `it`, `zh-Hans` and `zh-Hant`, and the ids of the steps that start a chapter. The video job writes one file per language (title, blank line, description) in `out/youtube/metadata`. `{chapters}` in a description becomes the timed list of chapters.
+
 ## Languages
 
 The video is in French. Each language of `languages` adds an audio track and a subtitle file.

@@ -21,6 +21,10 @@ UNTITLED = "untitled file"  # the tab of a file that is not saved yet
 DIALOG_DELAY = 0.2  # before the "save as" popup
 CLICK_PAUSE = 0.9  # between the last key of the file name and the click: the pointer goes to the button
 CLOSE_DELAY = 0.25  # the popup stays pressed
+ALT_DELAY = 0.25  # before the Alt key
+TAB_DELAY = 0.18  # between Alt and Tab
+SWITCH_PAUSE = 0.6  # the popup stays between two keys
+LOOK_PAUSE = 0.45  # after the switch, before typing
 
 
 @dataclass(frozen=True)
@@ -48,8 +52,13 @@ def _key_sound(char: str) -> str:
     return "space" if char == " " else "key"
 
 
-def plan_beats(previous: dict | None, target: dict) -> list[Beat]:
-    """Beats that bring the middle band from the previous state of the same kind to the target."""
+def plan_beats(previous: dict | None, target: dict, outgoing: dict | None = None) -> list[Beat]:
+    """Beats that bring the middle band from the previous state of the same kind to the target.
+
+    outgoing is the screen shown just before: if it is another window, Alt+Tab comes first.
+    """
+    if outgoing and outgoing["type"] != target["type"]:
+        return _switch_beats(outgoing, target, plan_beats(previous, target))
     if target.get("typed") is False:  # "typed": false in the episode: this screen simply appears
         return [Beat(0.0, target, None)]
     if target.get("save_as"):
@@ -59,6 +68,20 @@ def plan_beats(previous: dict | None, target: dict) -> list[Beat]:
     if previous is None or previous.get("lines") == target.get("lines"):
         return [Beat(0.0, target, None)]
     return _code_beats(previous, target)
+
+
+def _switch_beats(outgoing: dict, target: dict, beats: list[Beat]) -> list[Beat]:
+    """Alt, Tab (the popup opens on the current window), Tab (the other one), then the keys are released."""
+    def popup(kind: str) -> dict:
+        return {**outgoing, "switcher": {"selected": kind, "windows": [outgoing["type"], target["type"]]}}
+
+    switch = [Beat(0.0, outgoing, None), Beat(ALT_DELAY, outgoing, "key"),
+              Beat(TAB_DELAY, popup(outgoing["type"]), "key"), Beat(SWITCH_PAUSE, popup(target["type"]), "key"),
+              Beat(SWITCH_PAUSE, beats[0].middle, "back")]
+    typing = beats[1:]
+    if typing:
+        typing = [Beat(round(typing[0].delay + LOOK_PAUSE, 4), typing[0].middle, typing[0].sound), *typing[1:]]
+    return switch + typing
 
 
 def _new_file_beats(target: dict) -> list[Beat]:

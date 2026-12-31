@@ -129,9 +129,10 @@ def render_animation(root: Path, episode_name: str, out_dir: Path, runner: Runne
     jobs: dict[str, tuple[Path, Path, str, str]] = {}  # html text -> (html, png, step label, relative png)
     plan_steps = []
     last: dict[str, dict] = {}  # last state of each kind of middle band
-    for step in steps:
+    for position, step in enumerate(steps):
         stem = f"step-{step.index:02d}-{step.id}"
-        beats = plan_beats(last.get(step.middle["type"]) if step.index > 1 else None, step.middle)
+        beats = plan_beats(last.get(step.middle["type"]) if step.index > 1 else None, step.middle,
+                           outgoing=steps[position - 1].middle if position else None)
         if step.index == 1 and not step.middle.get("save_as"):
             beats = beats[-1:]
         last[step.middle["type"]] = step.middle

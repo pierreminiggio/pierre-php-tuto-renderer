@@ -3,6 +3,110 @@
   "slug": "conditions",
   "title": "Les conditions en PHP (if, else, elseif)",
   "title_file": "^ Les conditions.txt",
+  "youtube": {
+    "chapters": [
+      "intro",
+      "if-condition",
+      "else",
+      "elseif",
+      "operators",
+      "triple-equal",
+      "boolean"
+    ],
+    "languages": {
+      "fr": {
+        "title": "Les conditions en PHP : if, else, elseif, == et === (Apprendre PHP #8)",
+        "description": "Apprends les conditions en PHP : comment faire réagir ton programme différemment selon une valeur avec if, else et elseif.\n\n✅ Écrire une condition avec if\n✅ Prévoir le cas contraire avec else et enchaîner avec elseif\n✅ Opérateurs de comparaison, différence entre == et ===\n✅ Les booléens true et false\n\n{chapters}\n\n👉 Récupérer la saisie d'un utilisateur en console : [LIEN À AJOUTER]\nSérie « Apprendre PHP » pour débutants.\n\n#PHP #ApprendrePHP #Programmation #TutoPHP",
+        "chapters": [
+          "Introduction",
+          "La condition if",
+          "else",
+          "elseif",
+          "Opérateurs de comparaison",
+          "== ou === ?",
+          "Les booléens"
+        ]
+      },
+      "en": {
+        "title": "PHP Conditions: if, else, elseif, == vs === | PHP for Beginners #8",
+        "description": "Learn PHP conditions: make your program react differently depending on a value with if, else and elseif.\n\n✅ Writing a condition with if\n✅ else and elseif\n✅ Comparison operators and the difference between == and ===\n✅ Booleans: true and false\n\n{chapters}\n\n👉 Reading user input in the console (in French): [LIEN À AJOUTER]\nThe video is in French, with an English audio track and subtitles.\n\n#PHP #LearnPHP #Programming #PHPTutorial",
+        "chapters": [
+          "Introduction",
+          "The if condition",
+          "else",
+          "elseif",
+          "Comparison operators",
+          "== or === ?",
+          "Booleans"
+        ]
+      },
+      "es": {
+        "title": "Condiciones en PHP: if, else, elseif, == y === | PHP desde cero #8",
+        "description": "Aprende las condiciones en PHP: haz que tu programa reaccione de forma distinta según un valor con if, else y elseif.\n\n✅ Escribir una condición con if\n✅ else y elseif\n✅ Operadores de comparación y diferencia entre == y ===\n✅ Booleanos: true y false\n\n{chapters}\n\n👉 Leer lo que escribe el usuario en la consola (en francés): [LIEN À AJOUTER]\nVídeo en francés, con pista de audio y subtítulos en inglés.\n\n#PHP #AprenderPHP #Programación #TutorialPHP",
+        "chapters": [
+          "Introducción",
+          "La condición if",
+          "else",
+          "elseif",
+          "Operadores de comparación",
+          "¿== o ===?",
+          "Booleanos"
+        ]
+      },
+      "de": {
+        "title": "PHP Bedingungen: if, else, elseif, == und === | PHP für Anfänger #8",
+        "description": "Lerne Bedingungen in PHP: Mit if, else und elseif reagiert dein Programm je nach Wert unterschiedlich.\n\n✅ Eine Bedingung mit if schreiben\n✅ else und elseif\n✅ Vergleichsoperatoren und der Unterschied zwischen == und ===\n✅ Boolesche Werte: true und false\n\n{chapters}\n\n👉 Benutzereingaben in der Konsole lesen (auf Französisch): [LIEN À AJOUTER]\nDas Video ist auf Französisch, mit englischer Tonspur und englischen Untertiteln.\n\n#PHP #PHPLernen #Programmieren #PHPTutorial",
+        "chapters": [
+          "Einleitung",
+          "Die if-Bedingung",
+          "else",
+          "elseif",
+          "Vergleichsoperatoren",
+          "== oder ===?",
+          "Boolesche Werte"
+        ]
+      },
+      "it": {
+        "title": "Condizioni in PHP: if, else, elseif, == e === | PHP per principianti #8",
+        "description": "Impara le condizioni in PHP: fai reagire il tuo programma in modo diverso in base a un valore con if, else ed elseif.\n\n✅ Scrivere una condizione con if\n✅ else ed elseif\n✅ Operatori di confronto e differenza tra == e ===\n✅ Booleani: true e false\n\n{chapters}\n\n👉 Leggere l'input dell'utente in console (in francese): [LIEN À AJOUTER]\nVideo in francese, con traccia audio e sottotitoli in inglese.\n\n#PHP #ImparaPHP #Programmazione #TutorialPHP",
+        "chapters": [
+          "Introduzione",
+          "La condizione if",
+          "else",
+          "elseif",
+          "Operatori di confronto",
+          "== o ===?",
+          "I booleani"
+        ]
+      },
+      "zh-Hans": {
+        "title": "PHP 条件语句入门：if、else、elseif，== 和 === 的区别｜PHP 教程 #8",
+        "description": "学习 PHP 条件语句：使用 if、else 和 elseif，让程序根据不同的值作出不同的反应。\n\n✅ 用 if 编写条件判断\n✅ else 与 elseif\n✅ 比较运算符，以及 == 和 === 的区别\n✅ 布尔值 true 和 false\n\n{chapters}\n\n👉 在控制台读取用户输入（法语）： [LIEN À AJOUTER]\n本视频为法语讲解，提供英语音轨和英语字幕。\n\n#PHP #PHP教程 #编程入门",
+        "chapters": [
+          "开场介绍",
+          "if 条件语句",
+          "else",
+          "elseif",
+          "比较运算符",
+          "== 还是 ===？",
+          "布尔值"
+        ]
+      },
+      "zh-Hant": {
+        "title": "PHP 條件判斷入門：if、else、elseif，== 與 === 的差別｜PHP 教學 #8",
+        "description": "學習 PHP 條件判斷：使用 if、else 和 elseif，讓程式依照不同的值做出不同的反應。\n\n✅ 用 if 撰寫條件判斷\n✅ else 與 elseif\n✅ 比較運算子，以及 == 和 === 的差別\n✅ 布林值 true 和 false\n\n{chapters}\n\n👉 在主控台讀取使用者輸入（法語）： [LIEN À AJOUTER]\n本影片以法語講解，提供英語音軌和英語字幕。\n\n#PHP #PHP教學 #程式設計入門",
+        "chapters": [
+          "開場介紹",
+          "if 條件判斷",
+          "else",
+          "elseif",
+          "比較運算子",
+          "== 還是 ===？",
+          "布林值"
+        ]
+      }
+    }
+  },
   "steps": [
     {
       "id": "intro",
@@ -775,6 +879,7 @@
     },
     {
       "id": "outro",
+      "type_line": 1,
       "narration": [
         "Dans cet exemple j'ai écrit l'âge directement dans le code, mais on peut aussi le demander à l'utilisateur dans la console.",
         "J'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.",
