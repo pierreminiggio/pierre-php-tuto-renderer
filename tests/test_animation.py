@@ -125,3 +125,19 @@ class TestTerminal:
     def test_a_terminal_with_no_previous_terminal_starts_empty(self):
         beats = plan_beats(None, terminal([self.entry()]))
         assert beats[0].middle["entries"] == [] and beats[-1].middle["entries"] == [self.entry()]
+
+
+class TestPromptAfterTheOutput:
+    """As in Git Bash: the next prompt comes once the command has printed everything."""
+
+    def test_no_prompt_while_the_command_runs(self):
+        entry = {"command": "php a.php", "output": ["one", "two"]}
+        beats = plan_beats(terminal([]), terminal([entry, {"command": "ls", "output": ["a.php"]}]))
+        running = [b for b in beats if b.sound == "enter"]
+        assert [b.middle["prompt_active"] for b in running] == [False, False]
+        printed = beats[beats.index(running[0]) + 1]
+        assert printed.middle["entries"] == [entry] and printed.middle.get("prompt_active", True)
+
+    def test_a_command_that_prints_nothing_gives_the_prompt_back_at_once(self):
+        beats = plan_beats(terminal([]), terminal([{"command": "cd ..", "output": []}]))
+        assert beats[-1].sound == "enter" and beats[-1].middle.get("prompt_active", True)

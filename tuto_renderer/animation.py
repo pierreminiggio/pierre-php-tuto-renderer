@@ -196,7 +196,10 @@ def _terminal_beats(previous: dict | None, target: dict) -> list[Beat]:
             beats.append(Beat(round(_key_delay(command, position), 4), state(entries, command[:position + 1]),
                               _key_sound(char)))
         entries = entries + [{**entry, "output": []}]
-        beats.append(Beat(COMMAND_PAUSE, state(entries, None), "enter"))
+        running = state(entries, None)
+        if entry.get("output"):  # the command is still running: no new prompt before it has printed everything
+            running["prompt_active"] = False
+        beats.append(Beat(COMMAND_PAUSE, running, "enter"))
         if entry.get("output"):
             entries = entries[:-1] + [copy.deepcopy(entry)]
             beats.append(Beat(OUTPUT_DELAY, state(entries, None), None))
