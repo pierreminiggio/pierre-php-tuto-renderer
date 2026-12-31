@@ -23,6 +23,10 @@ Every increment is delivered as:
 1. **A zip file** containing all the created and edited files, each at its correct path relative to the repository root, so the content can be dragged and dropped onto the repository folder as is. The zip has no wrapper folder. Deliver a zip even if only one file changed.
 2. **A list of `rm` commands in the chat** for every file that must be deleted to apply the increment (paths relative to the repository root). If nothing needs to be deleted, say so explicitly.
 
+## Writing scripts
+
+- Every narration follows [docs/SCRIPT_STYLE.md](docs/SCRIPT_STYLE.md) (Pierre's voice, structure, standalone episodes). When the owner corrects the style of a script, add the lesson to that file.
+
 ## Links to episodes
 
 - In a YouTube description, a link to an episode is written as the placeholder `lien-episode-[number]` (for example `lien-episode-7`). Never invent a URL.

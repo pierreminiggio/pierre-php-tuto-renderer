@@ -103,6 +103,8 @@ The first episode created in this repository is number **8**: 7 episodes were pu
 
 ## An episode
 
+How the narration is written (voice, structure, what to avoid): [docs/SCRIPT_STYLE.md](docs/SCRIPT_STYLE.md).
+
 `episodes/<number>-<slug>/episode.json`:
 
 ```json
