@@ -361,3 +361,25 @@ def test_real_ffmpeg_audio_tracks_are_as_long_as_the_video(tmp_path):
     result = build_video(bilingual(), out, languages=("en",))
     track = out / "youtube" / "audio-tracks" / "en.m4a"
     assert ffprobe_seconds(track) == pytest.approx(ffprobe_seconds(result.video), abs=0.1)
+
+
+class TestToBeApproved:
+    def test_a_clip_knows_when_its_new_voices_are_heard(self, tmp_path):
+        clips = plan(make_inputs(tmp_path), new={"step-02-type-l1s2.mp3"})
+        start = clips[1].segments[1].start
+        assert clips[1].to_approve == [(pytest.approx(start), pytest.approx(start + 2.0))]
+        assert clips[0].to_approve == [] and clips[2].to_approve == []
+
+    def test_the_red_overlay_and_its_text_are_shown_only_then(self, tmp_path):
+        out = make_inputs(tmp_path)
+        clip = plan(out, new={"step-01-intro-l1s1.mp3"})[0]
+        argv = clip_argv("ffmpeg", clip, out / "clip.mp4", out / "cursor.png", None, out / "frames.txt")
+        graph = argv[argv.index("-filter_complex") + 1]
+        when = f"enable='gte(t,{LEAD_SECONDS:.3f})*lt(t,{LEAD_SECONDS + 2:.3f})'"
+        assert "drawbox=x=0:y=0:w=iw:h=ih:color=red@0.3:t=fill:" + when in graph
+        assert "text='Audio to be approved'" in graph and graph.count(when) == 2
+
+    def test_nothing_is_added_without_a_new_voice(self, tmp_path):
+        out = make_inputs(tmp_path)
+        argv = clip_argv("ffmpeg", plan(out)[0], out / "clip.mp4", out / "cursor.png", None, out / "frames.txt")
+        assert "drawbox" not in argv[argv.index("-filter_complex") + 1]

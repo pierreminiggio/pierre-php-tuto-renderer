@@ -3,7 +3,7 @@
 Audio files are stored on a branch of the PRIVATE repository, named after what is said (a hash of the voice, the
 language, the text and the generation settings): a sentence that was already generated is never generated again, in
 any episode. `index.json` says, for every key, whether the voice was listened to and approved ("approved") or not yet
-("pending"). The video is only built from approved voices.
+("pending"). The video can be built with pending voices: those of the current run are marked on screen.
 """
 from __future__ import annotations
 

@@ -458,15 +458,15 @@ class TestFetchCommand:
         assert lines[0] == "::add-mask::owner/private-repo"
         assert (out / "audio" / "step-01-intro-l1s1.mp3").read_bytes() == b"cached"
 
-    def test_a_voice_that_is_not_approved_stops_everything(self, tmp_path):
+    def test_a_voice_that_is_not_approved_is_written_too(self, tmp_path):
         write_episode(tmp_path)
         github = Fake()
         seed(github, tmp_path, status="pending")
         out = tmp_path / "out"
         lines = []
         code = main(["fetch"], {**self.ENV, "OUT_DIR": str(out)}, root=tmp_path, github=github, out=lines.append)
-        assert code == 1 and not (out / "audio").exists()
-        assert any(line.startswith("::error::") and STEM in line for line in lines)
+        assert code == 0, lines
+        assert (out / "audio" / "step-01-intro-l1s1.mp3").read_bytes() == b"cached"
 
     def test_an_approved_voice_without_its_audio_is_an_error(self, tmp_path):
         write_episode(tmp_path)
@@ -529,6 +529,21 @@ class TestVideoCommand:
         clip = next(c for c in commands if str(out / "video" / "clips" / "step-01-intro.mp4") == c[-1])
         assert str(out / "audio" / "step-01-intro-l1s1.mp3") in clip
         assert not (out / "audio_clean").exists()
+
+    def test_the_voices_generated_by_this_run_are_marked_to_be_approved(self, tmp_path):
+        out = self.prepare(tmp_path)
+        for batches, marked in ((json.dumps([{"name": BATCH, "stems": [STEM]}]), True), ("[]", False)):
+            commands = []
+
+            def runner(argv):
+                commands.append(argv)
+                Path(argv[-1]).write_bytes(b"x")
+                return 0
+
+            env = {"EPISODE": "8-conditions", "OUT_DIR": str(out), "BATCHES": batches}
+            assert main(["video"], env, root=tmp_path, runner=runner, ffmpeg="ffmpeg", probe=lambda p: 2.0,
+                        out=lambda m: None) == 0
+            assert any("Audio to be approved" in part for argv in commands for part in argv) is marked
 
     def test_missing_files_fail_with_error_lines(self, tmp_path):
         write_episode(tmp_path)

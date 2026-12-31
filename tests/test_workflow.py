@@ -121,9 +121,10 @@ def test_the_store_job_runs_even_when_the_voices_were_skipped_but_not_when_one_f
     assert any("ffmpeg" in s.get("name", "").lower() for s in store["steps"])  # for the tail warnings
 
 
-def test_the_video_is_only_built_when_every_voice_is_approved():
+def test_the_video_is_built_even_when_voices_are_not_approved_yet():
     video = jobs()["video"]
-    assert video["if"] == "${{ !failure() && !cancelled() && needs.store.outputs.pending == '0' }}"
+    assert video["if"] == "${{ !failure() && !cancelled() }}"
+    assert step_running(video, "video")["env"]["BATCHES"] == "${{ needs.prepare.outputs.batches }}"
     run = commands(video)
     assert run.index("python -m tuto_renderer fetch") < run.index("python -m tuto_renderer video")
     fetch = step_running(video, "fetch")

@@ -157,7 +157,7 @@ jobs:
   video:
     name: Episode video
     needs: [prepare, store]
-    if: ${{ !failure() && !cancelled() && needs.store.outputs.pending == '0' }}
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -177,7 +177,7 @@ jobs:
           name: frames-${{ inputs.episode }}
           path: out
 
-      - name: Fetch the approved voices from the cache
+      - name: Fetch the voices from the cache
         env:
           EPISODE: ${{ inputs.episode }}
           LANGUAGES: ${{ inputs.languages }}
@@ -193,6 +193,7 @@ jobs:
         env:
           EPISODE: ${{ inputs.episode }}
           LANGUAGES: ${{ inputs.languages }}
+          BATCHES: ${{ needs.prepare.outputs.batches }}
           OUT_DIR: out
         run: python -m tuto_renderer video
 
