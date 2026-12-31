@@ -1,3 +1,4 @@
+import pytest
 from tuto_renderer.speech import Segment, shown, speak
 
 
@@ -102,3 +103,19 @@ def test_the_marker_is_not_shown_in_the_written_text():
 
 def test_the_punctuation_after_a_french_quote_stays_with_it():
     assert speak("this is {fr:Pierre}! And today", "en") == [en("this is"), fr("Pierre!"), en("And today.")]
+
+
+@pytest.mark.parametrize("written, said", [
+    ("petit m pour le mois,", "petit emme pour le mois,"),  # "m" alone was read "monsieur"
+    ("une balise HTML.", "une balise ache té emme elle."),
+    ("il est 15h30, pas 14h.", "il est 15 heures 30, pas 14 heures."),
+    ("Il est 1h05.", "Il est 1 heure 05."),
+])
+def test_what_the_french_voice_read_wrongly_is_spelled_for_it(written, said):
+    assert " ".join(segment.text for segment in speak(written)) == said
+    assert shown(written) == written  # the subtitles keep the normal writing
+
+
+def test_the_other_m_and_h_are_left_alone():
+    assert speak("Je m'appelle Pierre, voici une balise h1.")[0].text == "Je m'appelle Pierre, voici une balise h1."
+    assert speak("An HTML tag, lowercase m.", "en")[0].text == "An HTML tag, lowercase m."

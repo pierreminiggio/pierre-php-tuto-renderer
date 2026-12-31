@@ -67,6 +67,10 @@ The voice is a cloned voice; the text is what it reads, so write it to be spoken
 - **Every php.net page shown on screen is linked towards the end of each description**: put `{docs}` in the seven descriptions, before the hashtags. It is replaced by the links of the episode, each once, in order. An episode that shows a page without it is refused.
 - **Show only pages that exist**, with their real address: the address on screen becomes a public link. Check a new one before using it.
 
+## What the voice reads wrongly
+
+Write normally (`HTML`, `15h30`, `petit m`): the screen and the subtitles keep it, and `tuto_renderer/speech.py` spells it out for the French voice ("ache té emme elle", "15 heures 30", "petit emme"). When a voice mispronounces something else, add its spelling there, with a test, rather than twisting the script.
+
 ## Reusing audio
 
 Every new voice must be generated, listened to and approved, so an earlier one is reused whenever possible. The order matters:

@@ -35,6 +35,25 @@ _HAS_WORD = re.compile(r"\w")
 _FRENCH = re.compile(r"\{fr:([^{}]*)\}")
 
 
+# what the French voice reads wrongly: "m" alone as "monsieur" (also inside HTML), "15h30" as "15 et 30"
+_HOUR = re.compile(r"(?<!\w)(\d{1,2})h(\d{2})?(?!\w)")
+FRENCH_SPELLINGS = (
+    (re.compile(r"\bHTML\b"), "ache té emme elle"),
+    (re.compile(r"(?<![\w$'’.-])m(?![\w'’])"), "emme"),
+)
+
+
+def _for_the_french_voice(text: str) -> str:
+    def hour(match: re.Match) -> str:
+        unit = "heure" if int(match.group(1)) < 2 else "heures"
+        return " ".join(part for part in (match.group(1), unit, match.group(2)) if part)
+
+    text = _HOUR.sub(hour, text)
+    for pattern, said in FRENCH_SPELLINGS:
+        text = pattern.sub(said, text)
+    return text
+
+
 @dataclass(frozen=True)
 class Segment:
     lang: str
@@ -104,4 +123,4 @@ def speak(line: str, language: str = "fr") -> list[Segment]:
     last = segments[-1]
     if not _ENDS_A_SENTENCE.search(last[1]):
         last[1] += "," if line.rstrip().endswith(",") else "."  # a comma: the voice goes on, the pause is ours
-    return [Segment(lang, value) for lang, value in segments]
+    return [Segment(lang, _for_the_french_voice(value) if lang == "fr" else value) for lang, value in segments]

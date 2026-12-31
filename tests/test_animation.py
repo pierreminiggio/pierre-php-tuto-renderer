@@ -151,3 +151,14 @@ def test_more_output_from_the_last_command_does_not_retype_the_console():
     beats = plan_beats(running, stopped)
     assert [beat.sound for beat in beats] == [None, "key"]
     assert beats[0].middle == running and beats[-1].middle == stopped
+
+
+def test_a_command_that_keeps_running_is_seen_being_typed():
+    """php -S leaves no new prompt: the prompt must still be there while the command is typed."""
+    target = {"type": "terminal", "prompt_active": False,
+              "entries": [{"command": "php -S localhost:8083", "output": ["started"]}]}
+    beats = plan_beats(None, target)
+    typing = [beat.middle for beat in beats if beat.middle.get("typing") is not None]
+    assert typing[-1]["typing"] == "php -S localhost:8083"
+    assert all(state.get("prompt_active") is not False for state in typing)
+    assert beats[-1].middle == target

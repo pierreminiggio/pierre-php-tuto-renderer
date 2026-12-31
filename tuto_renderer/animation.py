@@ -194,6 +194,7 @@ def _terminal_beats(previous: dict | None, target: dict) -> list[Beat]:
         shown = {**copy.deepcopy(target), "entries": copy.deepcopy(entries)}
         if typing is not None:
             shown["typing"] = typing
+            shown.pop("prompt_active", None)  # a command is typed at a prompt, even one that will keep running
         else:
             shown.pop("typing", None)
         return shown
