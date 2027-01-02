@@ -81,6 +81,11 @@ def test_php_runs_the_code_inside_the_file():
             "et il lui a renvoyé le résultat.") in all_lines()
 
 
+def test_interpolation_is_explained_with_strings():
+    assert ("Ensuite j'affiche la date dans un paragraphe. Quand une chaîne de caractères est affichée en utilisant "
+            "des doubles guillemets, PHP remplace la variable par sa valeur.") in all_lines()
+
+
 def test_the_greeting_and_the_goodbye():
     lines = all_lines()
     assert lines[0] == ("Et salut à toutes et à tous, c'est Pierre ! Et aujourd'hui on se retrouve pour un tutoriel "

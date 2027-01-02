@@ -399,11 +399,11 @@
     {
       "id": "date-echo",
       "narration": [
-        "Ensuite j'affiche la date dans un paragraphe. Entre guillemets doubles, PHP remplace la variable par sa valeur."
+        "Ensuite j'affiche la date dans un paragraphe. Quand une chaîne de caractères est affichée en utilisant des doubles guillemets, PHP remplace la variable par sa valeur."
       ],
       "translations": {
         "en": [
-          "Then I display the date in a paragraph. Between double quotes, PHP replaces the variable with its value."
+          "Then I display the date in a paragraph. When a string is displayed using double quotes, PHP replaces the variable with its value."
         ]
       },
       "middle": {
