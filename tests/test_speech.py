@@ -121,3 +121,13 @@ def test_what_the_french_voice_read_wrongly_is_spelled_for_it(written, said):
 def test_the_other_m_and_h_are_left_alone():
     assert speak("Je m'appelle Pierre.")[0].text == "Je m'appelle Pierre."
     assert speak("An HTML tag, lowercase m.", "en")[0].text == "An HTML tag, lowercase m."
+
+
+def test_loop_and_array_words_are_said_by_the_english_voice():
+    for word in ("foreach", "for", "while", "array", "count"):
+        segments = speak(f"La boucle {word} est là.")
+        assert [(s.lang, s.text) for s in segments][1] == ("en", word), word
+
+
+def test_the_list_tags_are_spelled_for_the_french_voice():
+    assert speak("Une balise ul et une balise li.")[0].text == "Une balise u elle et une balise elle i."

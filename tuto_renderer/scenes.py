@@ -140,6 +140,7 @@ table.ops td:last-child{color:#3a4054}
 .card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;box-shadow:0 12px 30px rgba(28,32,48,.25)}
 .card .name{font-size:30px;font-weight:700;line-height:1.3;color:#1c2030}
 .web h1{font-family:'Inter',system-ui,sans-serif;font-size:56px;letter-spacing:-.01em;line-height:1.1}
+.web ul{margin:0;padding-left:34px;font-size:30px;line-height:1.7;color:#1c2030}
 .web form{margin:0;display:flex;flex-direction:column;gap:12px}
 .web label{font-size:20px;font-weight:600;color:#3a4054}
 .web input{height:60px;padding:0 18px;border:2px solid #b8bdd3;border-radius:10px;font-family:'Inter',system-ui,sans-serif;
@@ -351,6 +352,10 @@ def _right_web(state: dict) -> str:
         for number, paragraph in enumerate(text if isinstance(text, list) else [text], start=1):
             target = "text" if number == 1 else f"text-{number}"
             blocks.append(f'<p data-target="{target}">{_e(paragraph)}</p>')
+    if state.get("items"):  # a bulleted list: targets "item-1", "item-2"...
+        items = "".join(f'<li data-target="item-{number}">{_e(item)}</li>'
+                        for number, item in enumerate(state["items"], start=1))
+        blocks.append(f"<ul>{items}</ul>")
     if state.get("field_label") or state.get("button"):
         field = ""
         if state.get("field_label"):

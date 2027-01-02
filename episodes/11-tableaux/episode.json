@@ -1,0 +1,834 @@
+{
+  "number": 11,
+  "slug": "tableaux",
+  "title": "Les tableaux en PHP (array)",
+  "ready": false,
+  "title_file": "^ Les tableaux.txt",
+  "youtube": {
+    "chapters": [
+      "intro",
+      "array",
+      "read-first",
+      "add",
+      "count"
+    ],
+    "languages": {
+      "fr": {
+        "title": "Les tableaux en PHP (array) (Apprendre PHP #11)",
+        "description": "Range plusieurs valeurs dans une seule variable avec les tableaux.\n\n✅ Créer un tableau\n✅ Lire une valeur avec son index\n✅ Ajouter et remplacer une valeur\n✅ Compter avec count()\n\n{chapters}\n\n👉 Les chaînes de caractères : lien-episode-4\nSérie « Apprendre PHP » pour débutants.\n\n📚 La documentation vue dans la vidéo :\n{docs}\n\n#PHP #ApprendrePHP #Programmation #TutoPHP",
+        "chapters": [
+          "Introduction",
+          "Créer un tableau",
+          "Lire une valeur",
+          "Ajouter et remplacer",
+          "Compter et inspecter"
+        ]
+      },
+      "en": {
+        "title": "Arrays in PHP | PHP for Beginners #11",
+        "description": "Store several values in a single variable with arrays.\n\n✅ Creating an array\n✅ Reading a value by its index\n✅ Adding and replacing a value\n✅ Counting with count()\n\n{chapters}\n\n👉 Strings (in French): lien-episode-4\nThe video is in French, with an English audio track and subtitles.\n\n📚 Documentation shown in the video (in French):\n{docs}\n\n#PHP #LearnPHP #Programming #PHPTutorial",
+        "chapters": [
+          "Introduction",
+          "Creating an array",
+          "Reading a value",
+          "Adding and replacing",
+          "Counting and inspecting"
+        ]
+      },
+      "es": {
+        "title": "Los arrays en PHP | PHP desde cero #11",
+        "description": "Guarda varios valores en una sola variable con los arrays.\n\n✅ Crear un array\n✅ Leer un valor por su índice\n✅ Añadir y sustituir un valor\n✅ Contar con count()\n\n{chapters}\n\n👉 Las cadenas (en francés): lien-episode-4\nVídeo en francés, con pista de audio y subtítulos en inglés.\n\n📚 Documentación vista en el vídeo (en francés):\n{docs}\n\n#PHP #AprenderPHP #Programación #TutorialPHP",
+        "chapters": [
+          "Introducción",
+          "Crear un array",
+          "Leer un valor",
+          "Añadir y sustituir",
+          "Contar e inspeccionar"
+        ]
+      },
+      "de": {
+        "title": "Arrays in PHP | PHP für Anfänger #11",
+        "description": "Speichere mehrere Werte in einer einzigen Variable.\n\n✅ Ein Array erstellen\n✅ Einen Wert über den Index lesen\n✅ Werte hinzufügen und ersetzen\n✅ Mit count() zählen\n\n{chapters}\n\n👉 Strings (auf Französisch): lien-episode-4\nDas Video ist auf Französisch, mit englischer Tonspur und englischen Untertiteln.\n\n📚 Dokumentation aus dem Video (auf Französisch):\n{docs}\n\n#PHP #PHPLernen #Programmieren #PHPTutorial",
+        "chapters": [
+          "Einleitung",
+          "Ein Array erstellen",
+          "Einen Wert lesen",
+          "Hinzufügen und ersetzen",
+          "Zählen und prüfen"
+        ]
+      },
+      "it": {
+        "title": "Gli array in PHP | PHP per principianti #11",
+        "description": "Conserva più valori in una sola variabile con gli array.\n\n✅ Creare un array\n✅ Leggere un valore con l'indice\n✅ Aggiungere e sostituire un valore\n✅ Contare con count()\n\n{chapters}\n\n👉 Le stringhe (in francese): lien-episode-4\nVideo in francese, con traccia audio e sottotitoli in inglese.\n\n📚 Documentazione vista nel video (in francese):\n{docs}\n\n#PHP #ImparaPHP #Programmazione #TutorialPHP",
+        "chapters": [
+          "Introduzione",
+          "Creare un array",
+          "Leggere un valore",
+          "Aggiungere e sostituire",
+          "Contare e ispezionare"
+        ]
+      },
+      "zh-Hans": {
+        "title": "PHP 数组｜PHP 教程 #11",
+        "description": "用数组在一个变量中保存多个值。\n\n✅ 创建数组\n✅ 通过索引读取值\n✅ 添加和替换值\n✅ 用 count() 计数\n\n{chapters}\n\n👉 字符串（法语）： lien-episode-4\n本视频为法语讲解，提供英语音轨和英语字幕。\n\n📚 视频中展示的文档（法语）：\n{docs}\n\n#PHP #PHP教程 #编程入门",
+        "chapters": [
+          "开场介绍",
+          "创建数组",
+          "读取值",
+          "添加和替换",
+          "计数和查看"
+        ]
+      },
+      "zh-Hant": {
+        "title": "PHP 陣列｜PHP 教學 #11",
+        "description": "用陣列在一個變數中保存多個值。\n\n✅ 建立陣列\n✅ 透過索引讀取值\n✅ 新增和替換值\n✅ 用 count() 計數\n\n{chapters}\n\n👉 字串（法語）： lien-episode-4\n本影片以法語講解，提供英語音軌和英語字幕。\n\n📚 影片中展示的文件（法語）：\n{docs}\n\n#PHP #PHP教學 #程式設計入門",
+        "chapters": [
+          "開場介紹",
+          "建立陣列",
+          "讀取值",
+          "新增和替換",
+          "計數和檢視"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "intro",
+      "narration": [
+        "Et salut à toutes et à tous, c'est Pierre ! Et aujourd'hui on se retrouve pour un tutoriel sur les tableaux en PHP.",
+        "J'ouvre un éditeur de code",
+        "Et je crée un fichier index.php."
+      ],
+      "translations": {
+        "en": [
+          "Hi everyone, this is {fr:Pierre}! And today we're back with a tutorial about arrays in PHP.",
+          "I open a code editor",
+          "And I create an index.php file."
+        ]
+      },
+      "left": {
+        "type": "tutorials",
+        "open_file": "index.php"
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          ""
+        ],
+        "active_line": 2,
+        "save_as": "index.php"
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/language.types.array.php",
+        "kicker": "Documentation PHP · Types",
+        "heading": "Les tableaux",
+        "description": "Un tableau range plusieurs valeurs dans une seule variable."
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "goal",
+      "narration": [
+        "Moi ce que je veux faire, c'est afficher ma liste de courses.",
+        "Pour l'exemple, je crée une variable par article."
+      ],
+      "translations": {
+        "en": [
+          "What I want to do is display my shopping list.",
+          "For the example, I create one variable per item."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$course1 = \"Pain\";",
+          "$course2 = \"Lait\";",
+          "$course3 = \"Riz\";"
+        ],
+        "active_line": 5
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 3
+        }
+      ],
+      "type_line": 2
+    },
+    {
+      "id": "array",
+      "narration": [
+        "Ça devient vite long. Du coup j'utilise un tableau, qu'on appelle aussi un \"array\" en anglais.",
+        "Une seule variable, des crochets, et les valeurs séparées par des virgules."
+      ],
+      "translations": {
+        "en": [
+          "That quickly gets long. So I use what is called an \"array\" in English.",
+          "A single variable, square brackets, and the values separated by commas."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$courses = [\"Pain\", \"Lait\", \"Riz\"];"
+        ],
+        "active_line": 3
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 3
+        }
+      ],
+      "type_line": 2
+    },
+    {
+      "id": "index",
+      "narration": [
+        "Dans le tableau, chaque valeur a un numéro, qu'on appelle l'index.",
+        "Attention : on commence à compter à partir de 0."
+      ],
+      "translations": {
+        "en": [
+          "In the array, each value has a number, called the index.",
+          "Careful: we start counting from 0."
+        ]
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/language.types.array.php",
+        "kicker": "Documentation PHP · Types",
+        "heading": "Les tableaux",
+        "description": "Un tableau range plusieurs valeurs dans une seule variable.",
+        "table": {
+          "label": "Chaque valeur a un numéro",
+          "rows": [
+            [
+              "0",
+              "Pain"
+            ],
+            [
+              "1",
+              "Lait"
+            ],
+            [
+              "2",
+              "Riz"
+            ]
+          ]
+        }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "table"
+        },
+        {
+          "at": 2,
+          "band": "right",
+          "target": "row-1"
+        }
+      ]
+    },
+    {
+      "id": "read-first",
+      "narration": [
+        "Pour afficher le premier article, j'écris la variable, puis 0 entre crochets."
+      ],
+      "translations": {
+        "en": [
+          "To display the first item, I write the variable, then 0 between square brackets."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$courses = [\"Pain\", \"Lait\", \"Riz\"];",
+          "",
+          "echo \"<h1>Mes courses</h1>\";",
+          "echo \"<p>$courses[0]</p>\";"
+        ],
+        "active_line": 6
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "server",
+      "narration": [
+        "Du coup je lance un serveur, avec la commande PHP, tiret S majuscule, puis \"localhost\", deux points, 8083."
+      ],
+      "translations": {
+        "en": [
+          "So I start a server, with the command PHP, dash capital S, then \"localhost\", colon, 8083."
+        ]
+      },
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php -S localhost:8083",
+            "output": [
+              "[Sat Jan  2 14:20:00 2027] PHP 8.4.1",
+              "Development Server (http://localhost:8083)",
+              "started"
+            ]
+          }
+        ],
+        "prompt_active": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "target": "command-1"
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "first-page",
+      "narration": [
+        "Si j'ouvre mon navigateur sur \"localhost\", port 8083, on voit bien \"Pain\"."
+      ],
+      "translations": {
+        "en": [
+          "If I open my browser on \"localhost\", port 8083, we can see \"{fr:Pain}\", which means bread."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Mes courses",
+        "text": "Pain"
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text"
+        }
+      ]
+    },
+    {
+      "id": "read-others",
+      "narration": [
+        "Je fais pareil avec les index 1 et 2."
+      ],
+      "translations": {
+        "en": [
+          "I do the same with indexes 1 and 2."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$courses = [\"Pain\", \"Lait\", \"Riz\"];",
+          "",
+          "echo \"<h1>Mes courses</h1>\";",
+          "echo \"<p>$courses[0]</p>\";",
+          "echo \"<p>$courses[1]</p>\";",
+          "echo \"<p>$courses[2]</p>\";"
+        ],
+        "active_line": 8
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 7
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "three-page",
+      "narration": [
+        "Si j'actualise, on a les trois articles."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh, we have the three items."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Mes courses",
+        "text": [
+          "Pain",
+          "Lait",
+          "Riz"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text-3"
+        }
+      ]
+    },
+    {
+      "id": "too-far",
+      "narration": [
+        "Et si je demande l'index 3, qui n'existe pas,"
+      ],
+      "translations": {
+        "en": [
+          "And if I ask for index 3, which does not exist,"
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$courses = [\"Pain\", \"Lait\", \"Riz\"];",
+          "",
+          "echo \"<h1>Mes courses</h1>\";",
+          "echo \"<p>$courses[0]</p>\";",
+          "echo \"<p>$courses[1]</p>\";",
+          "echo \"<p>$courses[2]</p>\";",
+          "echo \"<p>$courses[3]</p>\";"
+        ],
+        "active_line": 9
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "id": "warning",
+      "narration": [
+        "PHP affiche un avertissement, qui nous dit que la clé 3 n'est pas définie.",
+        "La clé, ici, c'est l'index."
+      ],
+      "translations": {
+        "en": [
+          "PHP shows a warning, which tells us that key 3 is not defined.",
+          "The key, here, is the index."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Mes courses",
+        "text": [
+          "Pain",
+          "Lait",
+          "Riz",
+          "Warning: Undefined array key 3"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text-4"
+        }
+      ]
+    },
+    {
+      "id": "add",
+      "narration": [
+        "Pour ajouter un article à la fin, j'écris la variable avec des crochets vides.",
+        "PHP lui donne l'index suivant, donc 3."
+      ],
+      "translations": {
+        "en": [
+          "To add an item at the end, I write the variable with empty square brackets.",
+          "PHP gives it the next index, so 3."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$courses = [\"Pain\", \"Lait\", \"Riz\"];",
+          "",
+          "$courses[] = \"Beurre\";",
+          "",
+          "echo \"<h1>Mes courses</h1>\";",
+          "echo \"<p>$courses[0]</p>\";",
+          "echo \"<p>$courses[1]</p>\";",
+          "echo \"<p>$courses[2]</p>\";",
+          "echo \"<p>$courses[3]</p>\";"
+        ],
+        "active_line": 5
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 5
+        },
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 11
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "add-page",
+      "narration": [
+        "Si j'actualise, l'avertissement a disparu, et on voit le beurre."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh, the warning is gone, and we can see the butter."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Mes courses",
+        "text": [
+          "Pain",
+          "Lait",
+          "Riz",
+          "Beurre"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text-4"
+        }
+      ]
+    },
+    {
+      "id": "replace",
+      "narration": [
+        "On peut aussi remplacer une valeur, en donnant son index.",
+        "Par exemple, à l'index 1, je mets \"Café\"."
+      ],
+      "translations": {
+        "en": [
+          "We can also replace a value, by giving its index.",
+          "For example, at index 1, I put \"{fr:Café}\", which means coffee."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$courses = [\"Pain\", \"Lait\", \"Riz\"];",
+          "",
+          "$courses[] = \"Beurre\";",
+          "$courses[1] = \"Café\";",
+          "",
+          "echo \"<h1>Mes courses</h1>\";",
+          "echo \"<p>$courses[0]</p>\";",
+          "echo \"<p>$courses[1]</p>\";",
+          "echo \"<p>$courses[2]</p>\";",
+          "echo \"<p>$courses[3]</p>\";"
+        ],
+        "active_line": 6
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 6
+        }
+      ],
+      "type_line": 2
+    },
+    {
+      "id": "replace-page",
+      "narration": [
+        "Si j'actualise, le lait est devenu du café."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh, the milk has become coffee."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Mes courses",
+        "text": [
+          "Pain",
+          "Café",
+          "Riz",
+          "Beurre"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text-2"
+        }
+      ]
+    },
+    {
+      "id": "count",
+      "narration": [
+        "Pour savoir combien il y a d'articles, j'utilise la fonction \"count\" de PHP."
+      ],
+      "translations": {
+        "en": [
+          "To know how many items there are, I use the PHP \"count\" function."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$courses = [\"Pain\", \"Lait\", \"Riz\"];",
+          "",
+          "$courses[] = \"Beurre\";",
+          "$courses[1] = \"Café\";",
+          "$total = count($courses);",
+          "",
+          "echo \"<h1>Mes courses</h1>\";",
+          "echo \"<p>$total articles</p>\";"
+        ],
+        "active_line": 7
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/function.count.php",
+        "kicker": "Documentation PHP · Tableaux",
+        "heading": "count",
+        "description": "Compte les éléments d'un tableau.",
+        "code": "count($courses)"
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "count-page",
+      "narration": [
+        "Si j'actualise, on voit bien \"4 articles\"."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh, we can see \"{fr:4 articles}\", which means 4 items."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Mes courses",
+        "text": "4 articles"
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text"
+        }
+      ]
+    },
+    {
+      "id": "var-dump",
+      "narration": [
+        "Et en fait, pour voir tout ce qu'il y a dans un tableau, je peux faire un var_dump dessus."
+      ],
+      "translations": {
+        "en": [
+          "And in fact, to see everything inside an array, I can do a var_dump on it."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "var_dump([\"Pain\", \"Lait\"]);"
+        ],
+        "active_line": 3
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "var-dump-run",
+      "narration": [
+        "Si j'exécute dans une autre console,",
+        "on voit chaque index avec sa valeur, et le type de cette valeur."
+      ],
+      "translations": {
+        "en": [
+          "If I run it in another console,",
+          "we see each index with its value, and the type of that value."
+        ]
+      },
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php index.php",
+            "output": [
+              "array(2) {",
+              "  [0]=>",
+              "  string(4) \"Pain\"",
+              "  [1]=>",
+              "  string(4) \"Lait\"",
+              "}"
+            ]
+          }
+        ]
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "target": "output-1"
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "outro",
+      "narration": [
+        "Ici on a affiché les articles un par un, mais avec une boucle on peut les afficher tous d'un coup."
+      ],
+      "translations": {
+        "en": [
+          "Here we displayed the items one by one, but with a loop we can display them all at once."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$courses = [\"Pain\", \"Lait\", \"Riz\"];",
+          "",
+          "echo \"<h1>Mes courses</h1>\";",
+          "echo \"<p>$courses[0]</p>\";",
+          "echo \"<p>$courses[1]</p>\";",
+          "echo \"<p>$courses[2]</p>\";"
+        ],
+        "cursor": false,
+        "typed": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 6
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "outro-strings",
+      "narration": [
+        "Si vous voulez en savoir plus sur les chaînes de caractères, j'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.",
+        "C'était Pierre, merci d'avoir regardé ce tuto, et je vous dis à la prochaine !"
+      ],
+      "translations": {
+        "en": [
+          "If you want to know more about strings, I posted a tutorial about that, the link is in the description.",
+          "This was {fr:Pierre}, thanks for watching this tutorial, and see you next time!"
+        ]
+      },
+      "right": {
+        "type": "video",
+        "episode": 4
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "video"
+        }
+      ]
+    }
+  ]
+}

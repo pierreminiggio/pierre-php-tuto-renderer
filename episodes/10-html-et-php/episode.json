@@ -1,0 +1,770 @@
+{
+  "number": 10,
+  "slug": "html-et-php",
+  "title": "Mélanger HTML et PHP (<?= ?>)",
+  "ready": false,
+  "title_file": "^ Mélanger HTML et PHP.txt",
+  "youtube": {
+    "chapters": [
+      "intro",
+      "plain-html",
+      "variable",
+      "short-echo",
+      "no-echo"
+    ],
+    "languages": {
+      "fr": {
+        "title": "Mélanger HTML et PHP dans une page web (Apprendre PHP #10)",
+        "description": "Écris du HTML et du PHP dans le même fichier, proprement.\n\n✅ Écrire du HTML en dehors des balises PHP\n✅ Afficher une variable au milieu du HTML\n✅ Utiliser le raccourci d'affichage\n✅ Préparer les valeurs en haut du fichier\n\n{chapters}\n\n👉 Installer PHP : lien-episode-1\nSérie « Apprendre PHP » pour débutants.\n\n📚 La documentation vue dans la vidéo :\n{docs}\n\n#PHP #ApprendrePHP #Programmation #TutoPHP",
+        "chapters": [
+          "Introduction",
+          "Du HTML sans echo",
+          "Une variable dans la page",
+          "Le raccourci d'affichage",
+          "Le piège à éviter"
+        ]
+      },
+      "en": {
+        "title": "Mixing HTML and PHP | PHP for Beginners #10",
+        "description": "Write HTML and PHP in the same file, cleanly.\n\n✅ Writing HTML outside the PHP tags\n✅ Displaying a variable inside HTML\n✅ Using the short echo tag\n✅ Preparing values at the top of the file\n\n{chapters}\n\n👉 Installing PHP (in French): lien-episode-1\nThe video is in French, with an English audio track and subtitles.\n\n📚 Documentation shown in the video (in French):\n{docs}\n\n#PHP #LearnPHP #Programming #PHPTutorial",
+        "chapters": [
+          "Introduction",
+          "HTML without echo",
+          "A variable in the page",
+          "The short echo tag",
+          "The pitfall to avoid"
+        ]
+      },
+      "es": {
+        "title": "Mezclar HTML y PHP | PHP desde cero #10",
+        "description": "Escribe HTML y PHP en el mismo archivo, de forma limpia.\n\n✅ Escribir HTML fuera de las etiquetas PHP\n✅ Mostrar una variable dentro del HTML\n✅ Usar la etiqueta corta de echo\n✅ Preparar los valores al principio\n\n{chapters}\n\n👉 Instalar PHP (en francés): lien-episode-1\nVídeo en francés, con pista de audio y subtítulos en inglés.\n\n📚 Documentación vista en el vídeo (en francés):\n{docs}\n\n#PHP #AprenderPHP #Programación #TutorialPHP",
+        "chapters": [
+          "Introducción",
+          "HTML sin echo",
+          "Una variable en la página",
+          "La etiqueta corta",
+          "El error a evitar"
+        ]
+      },
+      "de": {
+        "title": "HTML und PHP mischen | PHP für Anfänger #10",
+        "description": "Schreibe HTML und PHP sauber in dieselbe Datei.\n\n✅ HTML außerhalb der PHP-Tags schreiben\n✅ Eine Variable im HTML ausgeben\n✅ Die Kurzform von echo nutzen\n✅ Werte oben in der Datei vorbereiten\n\n{chapters}\n\n👉 PHP installieren (auf Französisch): lien-episode-1\nDas Video ist auf Französisch, mit englischer Tonspur und englischen Untertiteln.\n\n📚 Dokumentation aus dem Video (auf Französisch):\n{docs}\n\n#PHP #PHPLernen #Programmieren #PHPTutorial",
+        "chapters": [
+          "Einleitung",
+          "HTML ohne echo",
+          "Eine Variable in der Seite",
+          "Die Kurzform",
+          "Die Falle vermeiden"
+        ]
+      },
+      "it": {
+        "title": "Unire HTML e PHP | PHP per principianti #10",
+        "description": "Scrivi HTML e PHP nello stesso file, in modo pulito.\n\n✅ Scrivere HTML fuori dai tag PHP\n✅ Mostrare una variabile nell'HTML\n✅ Usare il tag breve di echo\n✅ Preparare i valori in cima al file\n\n{chapters}\n\n👉 Installare PHP (in francese): lien-episode-1\nVideo in francese, con traccia audio e sottotitoli in inglese.\n\n📚 Documentazione vista nel video (in francese):\n{docs}\n\n#PHP #ImparaPHP #Programmazione #TutorialPHP",
+        "chapters": [
+          "Introduzione",
+          "HTML senza echo",
+          "Una variabile nella pagina",
+          "Il tag breve",
+          "L'errore da evitare"
+        ]
+      },
+      "zh-Hans": {
+        "title": "混合编写 HTML 和 PHP｜PHP 教程 #10",
+        "description": "在同一个文件里清晰地编写 HTML 和 PHP。\n\n✅ 在 PHP 标签外编写 HTML\n✅ 在 HTML 中输出变量\n✅ 使用简短输出标签\n✅ 在文件顶部准备数据\n\n{chapters}\n\n👉 安装 PHP（法语）： lien-episode-1\n本视频为法语讲解，提供英语音轨和英语字幕。\n\n📚 视频中展示的文档（法语）：\n{docs}\n\n#PHP #PHP教程 #编程入门",
+        "chapters": [
+          "开场介绍",
+          "不用 echo 写 HTML",
+          "页面中的变量",
+          "简短输出标签",
+          "常见错误"
+        ]
+      },
+      "zh-Hant": {
+        "title": "混合撰寫 HTML 和 PHP｜PHP 教學 #10",
+        "description": "在同一個檔案裡清楚地撰寫 HTML 和 PHP。\n\n✅ 在 PHP 標籤外撰寫 HTML\n✅ 在 HTML 中輸出變數\n✅ 使用簡短輸出標籤\n✅ 在檔案頂端準備資料\n\n{chapters}\n\n👉 安裝 PHP（法語）： lien-episode-1\n本影片以法語講解，提供英語音軌和英語字幕。\n\n📚 影片中展示的文件（法語）：\n{docs}\n\n#PHP #PHP教學 #程式設計入門",
+        "chapters": [
+          "開場介紹",
+          "不用 echo 寫 HTML",
+          "頁面中的變數",
+          "簡短輸出標籤",
+          "常見錯誤"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "intro",
+      "narration": [
+        "Et salut à toutes et à tous, c'est Pierre ! Et aujourd'hui on se retrouve pour un tutoriel sur comment mélanger HTML et PHP.",
+        "J'ouvre un éditeur de code",
+        "Et je crée un fichier index.php."
+      ],
+      "translations": {
+        "en": [
+          "Hi everyone, this is {fr:Pierre}! And today we're back with a tutorial about how to mix HTML and PHP.",
+          "I open a code editor",
+          "And I create an index.php file."
+        ]
+      },
+      "left": {
+        "type": "tutorials",
+        "open_file": "index.php"
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          ""
+        ],
+        "active_line": 2,
+        "save_as": "index.php"
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/language.basic-syntax.phpmode.php",
+        "kicker": "Documentation PHP · La syntaxe de base",
+        "heading": "Échappement depuis du HTML",
+        "description": "PHP ignore ce qui est en dehors de ses balises."
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "goal",
+      "narration": [
+        "Moi ce que je veux faire, c'est une page d'accueil qui me dit bonjour avec mon prénom.",
+        "Pour commencer, avec \"echo\", j'affiche un titre et un paragraphe."
+      ],
+      "translations": {
+        "en": [
+          "What I want to make is a home page that greets me by my first name.",
+          "To start, with \"echo\", I display a title and a paragraph."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "echo \"<h1>Bonjour !</h1>\";",
+          "echo \"<p>Bienvenue sur mon site.</p>\";"
+        ],
+        "active_line": 4
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 3
+        }
+      ],
+      "type_line": 2
+    },
+    {
+      "id": "server",
+      "narration": [
+        "Du coup je lance un serveur, avec la commande PHP, tiret S majuscule, puis \"localhost\", deux points, 8083."
+      ],
+      "translations": {
+        "en": [
+          "So I start a server, with the command PHP, dash capital S, then \"localhost\", colon, 8083."
+        ]
+      },
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php -S localhost:8083",
+            "output": [
+              "[Sat Jan  2 14:20:00 2027] PHP 8.4.1",
+              "Development Server (http://localhost:8083)",
+              "started"
+            ]
+          }
+        ],
+        "prompt_active": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "target": "command-1"
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "first-page",
+      "narration": [
+        "Si j'ouvre mon navigateur sur \"localhost\", port 8083, on voit bien le titre et le paragraphe."
+      ],
+      "translations": {
+        "en": [
+          "If I open my browser on \"localhost\", port 8083, we can see the title and the paragraph."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Bonjour !",
+        "text": "Bienvenue sur mon site."
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "heading"
+        }
+      ]
+    },
+    {
+      "id": "too-many-echo",
+      "narration": [
+        "Ça marche, mais écrire tout le HTML dans des \"echo\" devient vite pénible."
+      ],
+      "translations": {
+        "en": [
+          "It works, but writing all the HTML inside \"echo\" quickly gets tedious."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "echo \"<h1>Bonjour !</h1>\";",
+          "echo \"<p>Bienvenue sur mon site.</p>\";"
+        ],
+        "highlight": [
+          3,
+          4
+        ],
+        "cursor": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "plain-html",
+      "narration": [
+        "En fait, dans un fichier PHP, on peut écrire du HTML directement.",
+        "Je retire les \"echo\" et la balise PHP, il ne reste que le HTML.",
+        "Si j'actualise, la page est exactement la même.",
+        "Tout ce qui est en dehors des balises PHP est envoyé tel quel au navigateur."
+      ],
+      "translations": {
+        "en": [
+          "In fact, in a PHP file, we can write HTML directly.",
+          "I remove the \"echo\" and the PHP tag, only the HTML is left.",
+          "If I refresh, the page is exactly the same.",
+          "Everything outside the PHP tags is sent to the browser as it is."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<h1>Bonjour !</h1>",
+          "<p>Bienvenue sur mon site.</p>"
+        ],
+        "active_line": 2
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 1
+        },
+        {
+          "at": 3,
+          "band": "right",
+          "target": "heading"
+        }
+      ],
+      "type_line": 2
+    },
+    {
+      "id": "variable",
+      "narration": [
+        "Maintenant je veux mon prénom. Tout en haut, j'ouvre une balise PHP, et je crée une variable \"$nom\".",
+        "Et je ferme la balise, avec un point d'interrogation suivi d'un chevron fermant."
+      ],
+      "translations": {
+        "en": [
+          "Now I want my first name. At the very top, I open a PHP tag, and I create a variable \"$nom\".",
+          "And I close the tag, with a question mark followed by a closing angle bracket."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php $nom = \"Pierre\"; ?>",
+          "",
+          "<h1>Bonjour !</h1>",
+          "<p>Bienvenue sur mon site.</p>"
+        ],
+        "active_line": 1
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 1
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "echo-name",
+      "narration": [
+        "Ensuite, dans le titre, j'ouvre à nouveau une balise PHP, juste pour afficher \"$nom\"."
+      ],
+      "translations": {
+        "en": [
+          "Then, in the title, I open a PHP tag again, just to display \"$nom\"."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php $nom = \"Pierre\"; ?>",
+          "",
+          "<h1>Bonjour <?php echo $nom; ?></h1>",
+          "<p>Bienvenue sur mon site.</p>"
+        ],
+        "active_line": 3
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "name-page",
+      "narration": [
+        "Si j'actualise, on voit bien \"Bonjour Pierre\"."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh, we can see \"{fr:Bonjour Pierre}\"."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Bonjour Pierre",
+        "text": "Bienvenue sur mon site."
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "heading"
+        }
+      ]
+    },
+    {
+      "id": "short-echo",
+      "narration": [
+        "Afficher une valeur au milieu du HTML est tellement courant qu'il existe un raccourci.",
+        "Je remplace PHP echo par un simple signe égal, collé au point d'interrogation."
+      ],
+      "translations": {
+        "en": [
+          "Displaying a value in the middle of HTML is so common that there is a shortcut.",
+          "I replace PHP echo with a single equals sign, right against the question mark."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php $nom = \"Pierre\"; ?>",
+          "",
+          "<h1>Bonjour <?= $nom ?></h1>",
+          "<p>Bienvenue sur mon site.</p>"
+        ],
+        "active_line": 3
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/function.echo.php",
+        "kicker": "Documentation PHP · Chaînes",
+        "heading": "echo",
+        "description": "La syntaxe courte affiche une valeur.",
+        "example": {
+          "label": "Les deux écritures font pareil",
+          "code": "<?= $nom ?>",
+          "result": "<?php echo $nom; ?>"
+        }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "example"
+        },
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 3
+        }
+      ],
+      "type_line": 2
+    },
+    {
+      "id": "change-name",
+      "narration": [
+        "Si je change le prénom pour \"Karim\","
+      ],
+      "translations": {
+        "en": [
+          "If I change the first name to \"{fr:Karim}\","
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php $nom = \"Karim\"; ?>",
+          "",
+          "<h1>Bonjour <?= $nom ?></h1>",
+          "<p>Bienvenue sur mon site.</p>"
+        ],
+        "active_line": 1
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "karim-page",
+      "narration": [
+        "le titre change, sans toucher au HTML."
+      ],
+      "translations": {
+        "en": [
+          "the title changes, without touching the HTML."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Bonjour Karim",
+        "text": "Bienvenue sur mon site."
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "heading"
+        }
+      ]
+    },
+    {
+      "id": "no-echo",
+      "narration": [
+        "Attention : si j'écris seulement la variable entre les balises PHP, sans le signe égal,"
+      ],
+      "translations": {
+        "en": [
+          "Careful: if I only write the variable between the PHP tags, without the equals sign,"
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php $nom = \"Karim\"; ?>",
+          "",
+          "<h1>Bonjour <?php $nom ?></h1>",
+          "<p>Bienvenue sur mon site.</p>"
+        ],
+        "active_line": 3
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "no-echo-page",
+      "narration": [
+        "rien ne s'affiche, parce qu'on n'a pas demandé à PHP de l'afficher."
+      ],
+      "translations": {
+        "en": [
+          "nothing is displayed, because we did not ask PHP to display it."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Bonjour",
+        "text": "Bienvenue sur mon site."
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "heading"
+        }
+      ]
+    },
+    {
+      "id": "date",
+      "narration": [
+        "Je remets le signe égal, et on peut préparer plusieurs valeurs en haut du fichier, par exemple la date.",
+        "Puis je l'affiche plus bas, dans un paragraphe."
+      ],
+      "translations": {
+        "en": [
+          "I put the equals sign back, and we can prepare several values at the top of the file, for example the date.",
+          "Then I display it further down, in a paragraph."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "$nom = \"Karim\";",
+          "$date = date(\"d/m/Y\");",
+          "?>",
+          "",
+          "<h1>Bonjour <?= $nom ?></h1>",
+          "<p>Bienvenue sur mon site.</p>",
+          "<p>Nous sommes le <?= $date ?></p>"
+        ],
+        "active_line": 8
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        },
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "id": "date-page",
+      "narration": [
+        "Si j'actualise, on voit bien le prénom et la date du jour."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh, we can see the first name and today's date."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "heading": "Bonjour Karim",
+        "text": [
+          "Bienvenue sur mon site.",
+          "Nous sommes le 02/01/2027"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text-2"
+        }
+      ]
+    },
+    {
+      "id": "advice",
+      "narration": [
+        "C'est pour ça qu'on recommande de préparer les valeurs en haut, et de garder le HTML en dessous."
+      ],
+      "translations": {
+        "en": [
+          "That's why it is recommended to prepare the values at the top, and to keep the HTML below."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "$nom = \"Karim\";",
+          "$date = date(\"d/m/Y\");",
+          "?>",
+          "",
+          "<h1>Bonjour <?= $nom ?></h1>",
+          "<p>Bienvenue sur mon site.</p>",
+          "<p>Nous sommes le <?= $date ?></p>"
+        ],
+        "highlight": [
+          1,
+          4
+        ],
+        "cursor": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "browser",
+      "narration": [
+        "Et en fait le navigateur ne voit jamais les balises PHP, il reçoit seulement le HTML final."
+      ],
+      "translations": {
+        "en": [
+          "And in fact the browser never sees the PHP tags, it only receives the final HTML."
+        ]
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/language.basic-syntax.phpmode.php",
+        "kicker": "PHP et HTML",
+        "heading": "Côté serveur",
+        "description": "PHP remplace ses balises avant d'envoyer la page.",
+        "example": {
+          "label": "Le fichier, puis le HTML reçu",
+          "code": "<h1>Bonjour <?= $nom ?></h1>",
+          "result": "<h1>Bonjour Karim</h1>"
+        }
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "example"
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "narration": [
+        "Ici le prénom est écrit dans le code, mais sur un vrai site il viendrait par exemple d'un formulaire."
+      ],
+      "translations": {
+        "en": [
+          "Here the first name is written in the code, but on a real website it would come from a form, for example."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "$nom = \"Karim\";",
+          "$date = date(\"d/m/Y\");",
+          "?>",
+          "",
+          "<h1>Bonjour <?= $nom ?></h1>",
+          "<p>Bienvenue sur mon site.</p>",
+          "<p>Nous sommes le <?= $date ?></p>"
+        ],
+        "cursor": false,
+        "typed": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "outro-install",
+      "narration": [
+        "Si PHP n'est pas encore installé chez vous, j'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.",
+        "C'était Pierre, merci d'avoir regardé ce tuto, et je vous dis à la prochaine !"
+      ],
+      "translations": {
+        "en": [
+          "If PHP is not installed on your computer yet, I posted a tutorial about that, the link is in the description.",
+          "This was {fr:Pierre}, thanks for watching this tutorial, and see you next time!"
+        ]
+      },
+      "right": {
+        "type": "video",
+        "episode": 1
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "video"
+        }
+      ]
+    }
+  ]
+}

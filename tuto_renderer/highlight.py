@@ -16,7 +16,7 @@ and or xor not true false null
 
 _TOKEN = re.compile(
     r"""
-    (?P<tag><\?php|\?>)
+    (?P<tag><\?php|<\?=|\?>)
   | (?P<comment>//[^\n]*|\#[^\n]*)
   | (?P<string>"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)
   | (?P<variable>\$[A-Za-z_]\w*)

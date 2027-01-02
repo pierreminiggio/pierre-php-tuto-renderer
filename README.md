@@ -28,6 +28,13 @@ The workflow validates the name and the episode first (every problem is listed a
 - Every run uploads the artifact `status-<episode>` (`status.json`: how many voices are still pending), and `review/<episode>.zip` holds `review.json`, the data of the review page. The content manager uses them to run the review in a Telegram chat.
 - The `frames-<episode>` artifact only serves to pass the frames to the video job: it is deleted at the end of a successful run.
 
+## Reading a script
+
+`viewer.html` shows the script of an episode in colour: narration, English, and the screen of each step. The list of episodes is built from the `episodes/` folder.
+
+- From the repository root, run `python -m http.server 8000` and open `http://localhost:8000/viewer.html`: the list fills by itself.
+- Or double-click `viewer.html`, then pick the `episodes` folder (a page opened as a file cannot list folders by itself). The titles of the other videos are only shown with the first way.
+
 ## Creating a file on screen
 
 In a `code` band, `"save_as": "index.php"` (the name of the active tab) shows the creation of the file during the `type_line`: an `untitled file` tab, the "save as" popup where the name is typed, the pointer clicking **Enregistrer**, then the code being typed. In a `tutorials` left band, `"open_file": "index.php"` lists that file, highlighted, under the folder of the episode; it only appears once saved.
@@ -94,7 +101,7 @@ The narration is sent as the inline `items` input, so it is visible in the (publ
 
 - File names: `index.php` is said "index point PHP".
 - Symbols (in the text or between quotes): `>=` supérieur ou égal, `<=` inférieur ou égal, `==` double égal, `===` triple égal, `!=` point d'exclamation égal, `!==` point d'exclamation double égal, `=` égal, `>` supérieur à, `<` inférieur à, `&&` et, `||` ou, `$age` dollar age. Parentheses are not read. A line ending with a comma keeps it for the voice, and the video leaves the pause of a comma (0.3 s) before the next line: to make a list be said with its pauses on the commas, write one item per line.
-- Programming keywords (`if`, `else`, `elseif` said "else if", `true`, `false`, `echo`, `var_dump` said "var dump", `bool`, `return`, `function`) are spoken by an **English** voice: the line is cut into segments, one item per segment of the batch (`language: en`, `cfg_weight: 0` to limit the French accent), and the segments are put back together in the video.
+- Programming keywords (`if`, `else`, `elseif` said "else if", `true`, `false`, `echo`, `var_dump` said "var dump", `bool`, `return`, `function`, `foreach`, `for`, `while`, `array`, `count`) are spoken by an **English** voice: the line is cut into segments, one item per segment of the batch (`language: en`, `cfg_weight: 0` to limit the French accent), and the segments are put back together in the video.
 
 Repository secrets to add here (Settings → Secrets and variables → Actions):
 
@@ -133,7 +140,7 @@ How the narration is written (voice, structure, what to avoid): [docs/SCRIPT_STY
 
 A step is one screen plus what is said while it is shown. Optional keys of a step:
 
-- `pointer`: where the mouse goes, an object or a list of `{ "at": <narration line, from 1>, "band": "left|middle|right", "line": <code line> | "target": "<name>" }`. The pointer glides to the target as the narration line starts, and stays there. Targets: `code-<n>` (or `"line": n`), `command-<n>` and `output-<n>` in a console (n-th command), `kicker`, `heading`, `description`, `code`, `table`, `row-<n>` (n-th row of the table), `section-<n>`, `example` in a doc, `heading`, `text`, `field`, `button` in a web page, `folder-current`, `title-file`, `entry-<n>` on the left. An unknown name stops the render and lists the available ones.
+- `pointer`: where the mouse goes, an object or a list of `{ "at": <narration line, from 1>, "band": "left|middle|right", "line": <code line> | "target": "<name>" }`. The pointer glides to the target as the narration line starts, and stays there. Targets: `code-<n>` (or `"line": n`), `command-<n>` and `output-<n>` in a console (n-th command), `kicker`, `heading`, `description`, `code`, `table`, `row-<n>` (n-th row of the table), `section-<n>`, `example` in a doc, `heading`, `text`, `item-<n>`, `field`, `button` in a web page, `folder-current`, `title-file`, `entry-<n>` on the left. An unknown name stops the render and lists the available ones.
 - `type_line`: the narration line (from 1) during which the typing happens; by default the last one. The lines after it are said once everything is typed and shown (plus 0.5 s): `["Si j'exécute,", "on voit bien le message."]` with `type_line: 1` types the command while the first line is said, then says what happens when the result is on screen.
 - In a band, `"typed": false` makes the screen appear at once instead of being typed.
 
@@ -155,7 +162,7 @@ A step is one screen plus what is said while it is shown. Optional keys of a ste
 - `terminal`: `entries` (`command`, `output`), optional `user`, `cwd`, `branch`, `title`, `prompt_active`.
 - `doc`: `heading`, optional `url`, `kicker`, `description`, `code`, `table` (`label`, `rows`), `sections` (`label`, `text`), `example` (`label`, `code`, `result`).
 - `video`: `episode`, the number of another video listed in `assets/videos/videos.json`; shows its thumbnail and title (target `video`).
-- `web`: `url`, `heading`, `text` (one paragraph, or a list of them: targets `text`, `text-2`...), `field_label`, `field_value`, `button`.
+- `web`: `url`, `heading`, `text` (one paragraph, or a list of them: targets `text`, `text-2`...), `items` (a bulleted list: targets `item-1`, `item-2`...), `field_label`, `field_value`, `button`.
 
 Fonts (Inter and JetBrains Mono, SIL Open Font License) are bundled in `assets/fonts/`.
 

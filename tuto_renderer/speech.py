@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-ENGLISH_KEYWORDS = ("elseif", "else", "if", "true", "false", "echo", "var_dump", "bool", "return", "function")
+ENGLISH_KEYWORDS = ("elseif", "else", "if", "true", "false", "echo", "var_dump", "bool", "return", "function",
+                    "foreach", "for", "while", "array", "count")
 SPOKEN_KEYWORD = {"elseif": "else if", "var_dump": "var dump"}
 
 # longest first: "===" before "==" before "="
@@ -41,6 +42,8 @@ _HEADING = re.compile(r"(?<!\w)h([1-6])(?!\w)")  # the HTML titles h1 to h6: "h1
 _HEADING_NUMBERS = ("un", "deux", "trois", "quatre", "cinq", "six")
 FRENCH_SPELLINGS = (
     (re.compile(r"\bHTML\b"), "ache té emme elle"),
+    (re.compile(r"(?<![\w$.-])ul(?![\w])"), "u elle"),  # the HTML list tags
+    (re.compile(r"(?<![\w$.-])li(?![\w])"), "elle i"),
     (re.compile(r"(?<![\w$'’.-])m(?![\w'’])"), "emme"),
 )
 

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scripts des tutoriels</title>
+<style>
+:root { --bg:#f3f4fa; --card:#fff; --ink:#1c2030; --soft:#5a6077; --line:#dfe2ef; --accent:#5b4bd6; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, sans-serif;
+       display:grid; grid-template-columns:280px 1fr; min-height:100vh; }
+nav { background:var(--ink); color:#e6e9ef; padding:20px 14px; position:sticky; top:0; height:100vh; overflow:auto; }
+nav h1 { font-size:18px; margin:0 0 14px; }
+nav button, nav label.pick { display:block; width:100%; text-align:left; margin:0 0 6px; padding:9px 12px; border:0;
+       border-radius:8px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+nav button:hover { background:#2d3348; }
+nav button[aria-current="true"] { background:var(--accent); color:#fff; }
+nav label.pick { border:1px dashed #8289a8; text-align:center; margin-top:14px; }
+nav input[type=file] { display:none; }
+main { padding:28px clamp(16px, 4vw, 48px); max-width:1100px; width:100%; }
+main > h2 { margin:0; font-size:28px; }
+.meta { color:var(--soft); margin:4px 0 14px; }
+.options { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:20px; }
+article { background:var(--card); border:1px solid var(--line); border-left:6px solid var(--accent);
+       border-radius:12px; padding:16px 20px; margin-bottom:16px; }
+article[data-kind="terminal"] { border-left-color:#1f9d57; }
+article[data-kind="video"] { border-left-color:#d6453d; }
+article[data-kind="doc"] { border-left-color:#d08a12; }
+.head { font-size:13px; font-weight:700; color:var(--soft); text-transform:uppercase; letter-spacing:.06em; }
+.say { font-size:20px; margin:8px 0; }
+.say q { quotes:none; background:#ece9fd; color:#3b2cb0; border-radius:5px; padding:1px 6px;
+       font-family:ui-monospace, monospace; font-size:.9em; }
+.en { font-size:15px; color:var(--soft); font-style:italic; margin:-4px 0 10px; }
+.screens { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:12px; margin-top:10px; }
+.screen { border-radius:10px; padding:12px 14px; overflow-x:auto; font-size:14px; border:1px solid var(--line); }
+pre { margin:0; font:14px/1.55 ui-monospace, monospace; }
+.code, .terminal { background:#12151c; color:#e6e9ef; border:0; }
+.terminal { background:#000; }
+.num { color:#6b7290; display:inline-block; width:2.4em; user-select:none; }
+.hl { background:#2f3558; display:block; } .line { display:block; white-space:pre; }
+.t-string { color:#a5d6a7; } .t-variable { color:#ffcc80; } .t-keyword { color:#b39dff; }
+.t-tag { color:#ff8a80; } .t-comment { color:#8289a8; } .t-number { color:#80d8ff; }
+.prompt { color:#69f0ae; }
+.url { font:12px ui-monospace, monospace; color:var(--soft); margin-bottom:6px; overflow-wrap:anywhere; }
+.screen h3 { margin:0 0 6px; font-size:19px; } .screen p, .screen ul { margin:4px 0; }
+table { border-collapse:collapse; } td { border-bottom:1px solid var(--line); padding:3px 12px 3px 0; }
+body.no-en .en, body.no-screens .screens { display:none; }
+@media (max-width:700px) { body { grid-template-columns:1fr; } nav { position:static; height:auto; } }
+@media print { nav, .options { display:none; } body { display:block; } article { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<nav>
+  <h1>Scripts des tutoriels</h1>
+  <div id="list"></div>
+  <label class="pick">Choisir le dossier « episodes »
+    <input id="folder" type="file" webkitdirectory multiple>
+  </label>
+</nav>
+<main id="main"><p>Choisissez un épisode. Si la liste est vide, choisissez le dossier « episodes » du projet.</p></main>
+<script>
+"use strict";
+const NAME = /^(\d+)-[a-z0-9-]+$/;
+const list = document.getElementById("list");
+const main = document.getElementById("main");
+let episodes = new Map(); // folder name -> function returning the text of its episode.json
+
+// Every text goes through textContent: the HTML samples of a script are shown, never run.
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children.filter(child => child !== null && child !== undefined && child !== ""));
+  return node;
+}
+
+function spoken(line) {
+  const p = el("p", "say");
+  line.split(/"([^"]*)"/).forEach((part, i) => p.append(i % 2 ? el("q", "", part) : part));
+  return p;
+}
+
+const TOKEN = /(<\?php|<\?=|\?>)|(\/\/.*)|("(?:[^"\\]|\\.)*"?)|(\$\w+)|\b(echo|if|else|elseif|for|foreach|while|as|return|function)\b|\b(\d+)\b/g;
+const KINDS = ["tag", "comment", "string", "variable", "keyword", "number"];
+function colored(text) {
+  const span = el("span", "");
+  let last = 0;
+  for (const match of text.matchAll(TOKEN)) {
+    span.append(text.slice(last, match.index), el("span", "t-" + KINDS[match.slice(1).findIndex(Boolean)], match[0]));
+    last = match.index + match[0].length;
+  }
+  span.append(text.slice(last));
+  return span;
+}
+
+function codeScreen(state) {
+  const pre = el("pre", "");
+  const [from, to] = state.highlight || [];
+  (state.lines || []).forEach((text, i) => {
+    const marked = (i + 1 >= from && i + 1 <= to) || i + 1 === state.active_line;
+    pre.append(el("span", marked ? "line hl" : "line", el("span", "num", String(i + 1)), colored(text)));
+  });
+  return el("div", "screen code", pre);
+}
+
+function terminalScreen(state) {
+  const pre = el("pre", "");
+  for (const entry of state.entries || []) {
+    pre.append(el("span", "line prompt", "$ " + entry.command));
+    for (const output of entry.output || []) pre.append(el("span", "line", output));
+  }
+  return el("div", "screen terminal", pre);
+}
+
+function rightScreen(state, videos) {
+  const box = el("div", "screen");
+  if (state.type === "video") {
+    const video = videos[state.episode];
+    box.append(el("div", "url", "Autre vidéo, épisode " + state.episode), el("h3", "", video ? video.title : ""));
+    return box;
+  }
+  box.append(el("div", "url", state.url || ""));
+  if (state.heading) box.append(el("h3", "", state.heading));
+  if (state.description) box.append(el("p", "", state.description));
+  for (const text of [].concat(state.text || [])) box.append(el("p", "", text));
+  if (state.items) box.append(el("ul", "", ...state.items.map(item => el("li", "", item))));
+  if (state.code) box.append(el("pre", "", state.code));
+  if (state.table) box.append(el("table", "", ...state.table.rows.map(row => el("tr", "", ...row.map(cell => el("td", "", cell))))));
+  if (state.example) box.append(el("pre", "", state.example.code + "\n→ " + state.example.result));
+  return box;
+}
+
+function render(episode, videos) {
+  const words = episode.steps.flatMap(step => step.narration).join(" ").split(/\s+/).length;
+  const options = el("div", "options");
+  for (const [className, label] of [["no-en", "Anglais"], ["no-screens", "Écrans"]]) {
+    const box = el("input", "");
+    box.type = "checkbox";
+    box.checked = !document.body.classList.contains(className);
+    box.onchange = () => document.body.classList.toggle(className, !box.checked);
+    options.append(el("label", "", box, " " + label));
+  }
+  main.replaceChildren(el("h2", "", episode.title),
+    el("div", "meta", `Épisode ${episode.number} · ${episode.steps.length} étapes · ${words} mots`), options);
+
+  const current = {}; // a band a step leaves out keeps its previous state
+  episode.steps.forEach((step, index) => {
+    const changed = ["middle", "right"].filter(band => step[band]);
+    for (const band of changed) current[band] = step[band];
+    const shows = step.right && step.right.type !== "web" ? step.right.type : current.middle.type;
+    const article = el("article", "", el("div", "head", `${index + 1} · ${step.id}`));
+    article.id = "step-" + step.id;
+    article.dataset.kind = shows;
+    const english = (step.translations || {}).en || [];
+    step.narration.forEach((line, i) => {
+      article.append(spoken(line));
+      if (english[i]) article.append(el("p", "en", english[i].replace(/\{fr:([^{}]*)\}/g, "$1")));
+    });
+    if (changed.length) {
+      const screens = el("div", "screens");
+      if (step.middle) screens.append(step.middle.type === "code" ? codeScreen(step.middle) : terminalScreen(step.middle));
+      if (step.right) screens.append(rightScreen(step.right, videos));
+      article.append(screens);
+    }
+    main.append(article);
+  });
+}
+
+let readVideos = async () => ({});
+
+async function show(name) {
+  if (!episodes.has(name)) return;
+  for (const button of list.children) button.setAttribute("aria-current", button.dataset.episode === name);
+  try {
+    render(JSON.parse(await episodes.get(name)()), await readVideos().catch(() => ({})));
+    history.replaceState(null, "", "#" + name);
+  } catch (error) {
+    main.replaceChildren(el("p", "", `Impossible de lire ${name}/episode.json : ${error.message}`));
+  }
+}
+
+function fill() {
+  const names = [...episodes.keys()].sort((a, b) => parseInt(a) - parseInt(b));
+  list.replaceChildren(...names.map(name => {
+    const button = el("button", "", name);
+    button.dataset.episode = name;
+    button.onclick = () => show(name);
+    return button;
+  }));
+  const wanted = location.hash.slice(1);
+  if (names.length) show(episodes.has(wanted) ? wanted : names[names.length - 1]);
+}
+
+async function get(url) {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error(response.status);
+  return response.text();
+}
+
+// Served by "python -m http.server": the folder listing gives the episodes.
+async function fromServer() {
+  const listing = new DOMParser().parseFromString(await get("episodes/"), "text/html");
+  for (const link of listing.querySelectorAll("a")) {
+    const name = (link.getAttribute("href") || "").replace(/\/$/, "");
+    if (NAME.test(name)) episodes.set(name, () => get(`episodes/${name}/episode.json`));
+  }
+  readVideos = async () => JSON.parse(await get("assets/videos/videos.json"));
+  fill();
+}
+
+// Opened as a file: the browser may only read a folder that the user picks.
+document.getElementById("folder").onchange = event => {
+  episodes = new Map();
+  for (const file of event.target.files) {
+    const parts = file.webkitRelativePath.split("/");
+    const name = parts[parts.length - 2];
+    if (parts[parts.length - 1] === "episode.json" && NAME.test(name)) episodes.set(name, () => file.text());
+  }
+  fill();
+};
+
+if (location.protocol !== "file:") fromServer().catch(() => {});
+</script>
+</body>
+</html>

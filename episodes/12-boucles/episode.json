@@ -1,0 +1,847 @@
+{
+  "number": 12,
+  "slug": "boucles",
+  "title": "Les boucles en PHP (foreach, for, while)",
+  "ready": false,
+  "title_file": "^ Les boucles.txt",
+  "youtube": {
+    "chapters": [
+      "intro",
+      "foreach",
+      "for",
+      "while",
+      "endless"
+    ],
+    "languages": {
+      "fr": {
+        "title": "Les boucles en PHP : foreach, for, while (Apprendre PHP #12)",
+        "description": "Arrête de recopier tes lignes : répète-les avec les boucles.\n\n✅ Parcourir un tableau avec foreach\n✅ Répéter avec for\n✅ Répéter avec while\n✅ Éviter la boucle infinie\n\n{chapters}\n\n👉 Installer PHP : lien-episode-1\nSérie « Apprendre PHP » pour débutants.\n\n📚 La documentation vue dans la vidéo :\n{docs}\n\n#PHP #ApprendrePHP #Programmation #TutoPHP",
+        "chapters": [
+          "Introduction",
+          "La boucle foreach",
+          "La boucle for",
+          "La boucle while",
+          "La boucle infinie"
+        ]
+      },
+      "en": {
+        "title": "PHP Loops: foreach, for, while | PHP for Beginners #12",
+        "description": "Stop copying your lines: repeat them with loops.\n\n✅ Going through an array with foreach\n✅ Repeating with for\n✅ Repeating with while\n✅ Avoiding the infinite loop\n\n{chapters}\n\n👉 Installing PHP (in French): lien-episode-1\nThe video is in French, with an English audio track and subtitles.\n\n📚 Documentation shown in the video (in French):\n{docs}\n\n#PHP #LearnPHP #Programming #PHPTutorial",
+        "chapters": [
+          "Introduction",
+          "The foreach loop",
+          "The for loop",
+          "The while loop",
+          "The infinite loop"
+        ]
+      },
+      "es": {
+        "title": "Bucles en PHP: foreach, for, while | PHP desde cero #12",
+        "description": "Deja de copiar líneas: repítelas con bucles.\n\n✅ Recorrer un array con foreach\n✅ Repetir con for\n✅ Repetir con while\n✅ Evitar el bucle infinito\n\n{chapters}\n\n👉 Instalar PHP (en francés): lien-episode-1\nVídeo en francés, con pista de audio y subtítulos en inglés.\n\n📚 Documentación vista en el vídeo (en francés):\n{docs}\n\n#PHP #AprenderPHP #Programación #TutorialPHP",
+        "chapters": [
+          "Introducción",
+          "El bucle foreach",
+          "El bucle for",
+          "El bucle while",
+          "El bucle infinito"
+        ]
+      },
+      "de": {
+        "title": "Schleifen in PHP: foreach, for, while | PHP für Anfänger #12",
+        "description": "Schluss mit dem Kopieren: wiederhole Zeilen mit Schleifen.\n\n✅ Ein Array mit foreach durchlaufen\n✅ Mit for wiederholen\n✅ Mit while wiederholen\n✅ Endlosschleifen vermeiden\n\n{chapters}\n\n👉 PHP installieren (auf Französisch): lien-episode-1\nDas Video ist auf Französisch, mit englischer Tonspur und englischen Untertiteln.\n\n📚 Dokumentation aus dem Video (auf Französisch):\n{docs}\n\n#PHP #PHPLernen #Programmieren #PHPTutorial",
+        "chapters": [
+          "Einleitung",
+          "Die foreach-Schleife",
+          "Die for-Schleife",
+          "Die while-Schleife",
+          "Die Endlosschleife"
+        ]
+      },
+      "it": {
+        "title": "I cicli in PHP: foreach, for, while | PHP per principianti #12",
+        "description": "Basta copiare righe: ripetile con i cicli.\n\n✅ Scorrere un array con foreach\n✅ Ripetere con for\n✅ Ripetere con while\n✅ Evitare il ciclo infinito\n\n{chapters}\n\n👉 Installare PHP (in francese): lien-episode-1\nVideo in francese, con traccia audio e sottotitoli in inglese.\n\n📚 Documentazione vista nel video (in francese):\n{docs}\n\n#PHP #ImparaPHP #Programmazione #TutorialPHP",
+        "chapters": [
+          "Introduzione",
+          "Il ciclo foreach",
+          "Il ciclo for",
+          "Il ciclo while",
+          "Il ciclo infinito"
+        ]
+      },
+      "zh-Hans": {
+        "title": "PHP 循环：foreach、for、while｜PHP 教程 #12",
+        "description": "别再复制代码行了，用循环来重复。\n\n✅ 用 foreach 遍历数组\n✅ 用 for 重复\n✅ 用 while 重复\n✅ 避免死循环\n\n{chapters}\n\n👉 安装 PHP（法语）： lien-episode-1\n本视频为法语讲解，提供英语音轨和英语字幕。\n\n📚 视频中展示的文档（法语）：\n{docs}\n\n#PHP #PHP教程 #编程入门",
+        "chapters": [
+          "开场介绍",
+          "foreach 循环",
+          "for 循环",
+          "while 循环",
+          "死循环"
+        ]
+      },
+      "zh-Hant": {
+        "title": "PHP 迴圈：foreach、for、while｜PHP 教學 #12",
+        "description": "別再複製程式行了，用迴圈來重複。\n\n✅ 用 foreach 走訪陣列\n✅ 用 for 重複\n✅ 用 while 重複\n✅ 避免無限迴圈\n\n{chapters}\n\n👉 安裝 PHP（法語）： lien-episode-1\n本影片以法語講解，提供英語音軌和英語字幕。\n\n📚 影片中展示的文件（法語）：\n{docs}\n\n#PHP #PHP教學 #程式設計入門",
+        "chapters": [
+          "開場介紹",
+          "foreach 迴圈",
+          "for 迴圈",
+          "while 迴圈",
+          "無限迴圈"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "intro",
+      "narration": [
+        "Et salut à toutes et à tous, c'est Pierre ! Et aujourd'hui on se retrouve pour un tutoriel sur les boucles en PHP.",
+        "J'ouvre un éditeur de code",
+        "Et je crée un fichier index.php."
+      ],
+      "translations": {
+        "en": [
+          "Hi everyone, this is {fr:Pierre}! And today we're back with a tutorial about loops in PHP.",
+          "I open a code editor",
+          "And I create an index.php file."
+        ]
+      },
+      "left": {
+        "type": "tutorials",
+        "open_file": "index.php"
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          ""
+        ],
+        "active_line": 2,
+        "save_as": "index.php"
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/control-structures.foreach.php",
+        "kicker": "Documentation PHP · Structures de contrôle",
+        "heading": "foreach",
+        "description": "Parcourt un tableau, un élément après l'autre.",
+        "code": "foreach ($tableau as $valeur)"
+      },
+      "pointer": [
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "goal",
+      "narration": [
+        "Moi ce que je veux faire, c'est afficher ma liste de courses dans une vraie liste HTML.",
+        "Une balise ul pour la liste, et une balise li par article."
+      ],
+      "translations": {
+        "en": [
+          "What I want to do is display my shopping list as a real HTML list.",
+          "A ul tag for the list, and one li tag per item."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$liste = [\"Pain\", \"Lait\", \"Riz\"];",
+          "?>",
+          "<ul>",
+          "    <li><?= $liste[0] ?></li>",
+          "    <li><?= $liste[1] ?></li>",
+          "    <li><?= $liste[2] ?></li>",
+          "</ul>"
+        ],
+        "active_line": 8
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        },
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 6
+        }
+      ],
+      "type_line": 2
+    },
+    {
+      "id": "server",
+      "narration": [
+        "Du coup je lance un serveur, avec la commande PHP, tiret S majuscule, puis \"localhost\", deux points, 8083."
+      ],
+      "translations": {
+        "en": [
+          "So I start a server, with the command PHP, dash capital S, then \"localhost\", colon, 8083."
+        ]
+      },
+      "middle": {
+        "type": "terminal",
+        "entries": [
+          {
+            "command": "php -S localhost:8083",
+            "output": [
+              "[Sat Jan  2 14:20:00 2027] PHP 8.4.1",
+              "Development Server (http://localhost:8083)",
+              "started"
+            ]
+          }
+        ],
+        "prompt_active": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "target": "command-1"
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "manual-page",
+      "narration": [
+        "Si j'ouvre mon navigateur sur \"localhost\", port 8083, on voit bien la liste."
+      ],
+      "translations": {
+        "en": [
+          "If I open my browser on \"localhost\", port 8083, we can see the list."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "items": [
+          "Pain",
+          "Lait",
+          "Riz"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "item-1"
+        }
+      ]
+    },
+    {
+      "id": "repeat",
+      "narration": [
+        "Mais j'ai écrit trois fois presque la même ligne, et avec cent articles ce serait impossible à maintenir."
+      ],
+      "translations": {
+        "en": [
+          "But I wrote almost the same line three times, and with a hundred items it would be impossible to maintain."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$liste = [\"Pain\", \"Lait\", \"Riz\"];",
+          "?>",
+          "<ul>",
+          "    <li><?= $liste[0] ?></li>",
+          "    <li><?= $liste[1] ?></li>",
+          "    <li><?= $liste[2] ?></li>",
+          "</ul>"
+        ],
+        "highlight": [
+          6,
+          8
+        ],
+        "cursor": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 6
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "foreach",
+      "narration": [
+        "Du coup j'utilise une boucle \"foreach\", qui veut dire \"pour chaque\".",
+        "Pour chaque article du tableau, que j'appelle \"$article\", j'écris une ligne de la liste.",
+        "Si j'actualise, on a exactement la même liste."
+      ],
+      "translations": {
+        "en": [
+          "So I use a \"foreach\" loop, which goes through the items one by one.",
+          "For each item of the array, which I call \"$article\", I write one line of the list.",
+          "If I refresh, we have exactly the same list."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$liste = [\"Pain\", \"Lait\", \"Riz\"];",
+          "?>",
+          "<ul>",
+          "<?php foreach ($liste as $article) { ?>",
+          "    <li><?= $article ?></li>",
+          "<?php } ?>",
+          "</ul>"
+        ],
+        "active_line": 7
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 6
+        },
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 7
+        },
+        {
+          "at": 3,
+          "band": "right",
+          "target": "item-3"
+        }
+      ],
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "items": [
+          "Pain",
+          "Lait",
+          "Riz"
+        ]
+      },
+      "type_line": 2
+    },
+    {
+      "id": "foreach-add",
+      "narration": [
+        "Et si j'ajoute du sel à la fin du tableau,"
+      ],
+      "translations": {
+        "en": [
+          "And if I add salt at the end of the array,"
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$liste = [\"Pain\", \"Lait\", \"Riz\"];",
+          "$liste[] = \"Sel\";",
+          "?>",
+          "<ul>",
+          "<?php foreach ($liste as $article) { ?>",
+          "    <li><?= $article ?></li>",
+          "<?php } ?>",
+          "</ul>"
+        ],
+        "active_line": 4
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "foreach-add-page",
+      "narration": [
+        "la liste s'allonge toute seule, sans toucher à la boucle."
+      ],
+      "translations": {
+        "en": [
+          "the list grows by itself, without touching the loop."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "items": [
+          "Pain",
+          "Lait",
+          "Riz",
+          "Sel"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "item-4"
+        }
+      ]
+    },
+    {
+      "id": "for",
+      "narration": [
+        "Il existe aussi la boucle \"for\", quand on veut répéter un certain nombre de fois.",
+        "Entre parenthèses je mets le départ, la condition pour continuer, et ce qu'on fait à chaque tour."
+      ],
+      "translations": {
+        "en": [
+          "There is also the \"for\" loop, when we want to repeat a certain number of times.",
+          "Between parentheses I put the start, the condition to continue, and what we do at each turn."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "for ($i = 1; $i <= 3; $i++) {",
+          "    echo \"<p>Ligne $i</p>\";",
+          "}"
+        ],
+        "active_line": 3
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/control-structures.for.php",
+        "kicker": "Documentation PHP · Structures de contrôle",
+        "heading": "for",
+        "description": "Répète un bloc tant que la condition est vraie.",
+        "code": "for (départ; condition; étape)"
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "heading"
+        },
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 3
+        }
+      ],
+      "type_line": 2
+    },
+    {
+      "id": "for-explain",
+      "narration": [
+        "Ici \"$i\" commence à 1, on continue tant qu'il est plus petit ou égal à 3,",
+        "et le plus plus ajoute 1 à chaque tour."
+      ],
+      "translations": {
+        "en": [
+          "Here \"$i\" starts at 1, we continue as long as it is less than or equal to 3,",
+          "and the plus plus adds 1 at each turn."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "for ($i = 1; $i <= 3; $i++) {",
+          "    echo \"<p>Ligne $i</p>\";",
+          "}"
+        ],
+        "highlight": [
+          3,
+          3
+        ],
+        "cursor": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "for-page",
+      "narration": [
+        "Si j'actualise, on voit bien les trois lignes."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh, we can see the three lines."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "text": [
+          "Ligne 1",
+          "Ligne 2",
+          "Ligne 3"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text-3"
+        }
+      ]
+    },
+    {
+      "id": "for-five",
+      "narration": [
+        "Si je remplace le 3 par un 5,"
+      ],
+      "translations": {
+        "en": [
+          "If I replace the 3 with a 5,"
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "for ($i = 1; $i <= 5; $i++) {",
+          "    echo \"<p>Ligne $i</p>\";",
+          "}"
+        ],
+        "active_line": 3
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "for-five-page",
+      "narration": [
+        "on a cinq lignes."
+      ],
+      "translations": {
+        "en": [
+          "we have five lines."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "text": [
+          "Ligne 1",
+          "Ligne 2",
+          "Ligne 3",
+          "Ligne 4",
+          "Ligne 5"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text-5"
+        }
+      ]
+    },
+    {
+      "id": "while",
+      "narration": [
+        "Et enfin il y a la boucle \"while\", qui veut dire \"tant que\".",
+        "On ne met que la condition entre parenthèses, et on ajoute 1 nous-mêmes, à l'intérieur."
+      ],
+      "translations": {
+        "en": [
+          "And finally there is the \"while\" loop, which repeats as long as something is true.",
+          "We only put the condition between parentheses, and we add 1 ourselves, inside."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$i = 1;",
+          "",
+          "while ($i <= 3) {",
+          "    echo \"<p>Ligne $i</p>\";",
+          "    $i++;",
+          "}"
+        ],
+        "active_line": 7
+      },
+      "right": {
+        "type": "doc",
+        "url": "php.net/manual/fr/control-structures.while.php",
+        "kicker": "Documentation PHP · Structures de contrôle",
+        "heading": "while",
+        "description": "Répète un bloc tant que l'expression est vraie.",
+        "code": "while (condition)"
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 5
+        },
+        {
+          "at": 2,
+          "band": "middle",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "while-page",
+      "narration": [
+        "Si j'actualise, on retrouve les trois lignes."
+      ],
+      "translations": {
+        "en": [
+          "If I refresh, we get the three lines back."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "text": [
+          "Ligne 1",
+          "Ligne 2",
+          "Ligne 3"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text-3"
+        }
+      ]
+    },
+    {
+      "id": "endless",
+      "narration": [
+        "Attention : si j'oublie d'ajouter 1,",
+        "la condition reste toujours vraie, et la boucle ne s'arrête jamais."
+      ],
+      "translations": {
+        "en": [
+          "Careful: if I forget to add 1,",
+          "the condition stays true forever, and the loop never stops."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$i = 1;",
+          "",
+          "while ($i <= 3) {",
+          "    echo \"<p>Ligne $i</p>\";",
+          "}"
+        ],
+        "active_line": 6
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 5
+        }
+      ],
+      "type_line": 1
+    },
+    {
+      "id": "endless-page",
+      "narration": [
+        "La page charge, puis PHP finit en général par l'arrêter avec une erreur."
+      ],
+      "translations": {
+        "en": [
+          "The page keeps loading, then PHP usually ends up stopping it with an error."
+        ]
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "text": "Fatal error: Maximum execution time exceeded"
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "text"
+        }
+      ]
+    },
+    {
+      "id": "choose",
+      "narration": [
+        "C'est pour ça que, pour parcourir un tableau, on recommande \"foreach\" : il s'arrête tout seul."
+      ],
+      "translations": {
+        "en": [
+          "That's why, to go through an array, \"foreach\" is the recommended choice: it stops by itself."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$liste = [\"Pain\", \"Lait\", \"Riz\"];",
+          "?>",
+          "<ul>",
+          "<?php foreach ($liste as $article) { ?>",
+          "    <li><?= $article ?></li>",
+          "<?php } ?>",
+          "</ul>"
+        ],
+        "highlight": [
+          6,
+          8
+        ],
+        "cursor": false
+      },
+      "right": {
+        "type": "web",
+        "url": "localhost:8083",
+        "items": [
+          "Pain",
+          "Lait",
+          "Riz"
+        ]
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "narration": [
+        "Ici le tableau est écrit dans le code, mais plus tard il pourra venir d'un fichier ou d'une base de données."
+      ],
+      "translations": {
+        "en": [
+          "Here the array is written in the code, but later it could come from a file or a database."
+        ]
+      },
+      "middle": {
+        "type": "code",
+        "tabs": [
+          "index.php"
+        ],
+        "active_tab": "index.php",
+        "lines": [
+          "<?php",
+          "",
+          "$liste = [\"Pain\", \"Lait\", \"Riz\"];",
+          "?>",
+          "<ul>",
+          "<?php foreach ($liste as $article) { ?>",
+          "    <li><?= $article ?></li>",
+          "<?php } ?>",
+          "</ul>"
+        ],
+        "cursor": false,
+        "typed": false
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "middle",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "outro-install",
+      "narration": [
+        "Si PHP n'est pas encore installé chez vous, j'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.",
+        "C'était Pierre, merci d'avoir regardé ce tuto, et je vous dis à la prochaine !"
+      ],
+      "translations": {
+        "en": [
+          "If PHP is not installed on your computer yet, I posted a tutorial about that, the link is in the description.",
+          "This was {fr:Pierre}, thanks for watching this tutorial, and see you next time!"
+        ]
+      },
+      "right": {
+        "type": "video",
+        "episode": 1
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "video"
+        }
+      ]
+    }
+  ]
+}

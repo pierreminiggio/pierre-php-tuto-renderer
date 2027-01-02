@@ -57,7 +57,7 @@ The voice is a cloned voice; the text is what it reads, so write it to be spoken
 - **One item per line in a list.** A line that ends with a comma gives a pause of 0.3 s in the video, so the list is spoken with its pauses on the commas: put each operator on its own line.
 - **Do not end a line on a lone English keyword.** After a single keyword (`if`, `true`) the voice model tends to add babble or a stray syllable. Put the keyword inside a sentence, followed by words.
 - **No article before a line that starts with code** ("la condition est vraie : echo", not "…vraie : un echo").
-- **English keywords** (`if`, `else`, `elseif`, `true`, `false`, `echo`, `var_dump`, `bool`, `return`, `function`) are read by an English voice, at the right place in the sentence. Say `var_dump` as "var dump".
+- **English keywords** (`if`, `else`, `elseif`, `true`, `false`, `echo`, `var_dump`, `bool`, `return`, `function`, `foreach`, `for`, `while`, `array`, `count`) are read by an English voice, at the right place in the sentence. Say `var_dump` as "var dump".
 - **File names** are spoken as they are written (`index.php`), so write them once, plainly.
 - **Numbers and punctuation**: write what is said ("18", "15"); keep the commas where Pierre would breathe, and the colon before a code sample.
 - **Translations** (`en` and others) follow the same lines one for one; code symbols are written in words in the languages the renderer does not spell out.
