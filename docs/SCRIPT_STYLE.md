@@ -96,6 +96,7 @@ Every new voice must be generated, listened to and approved, so an earlier one i
 
 - **The port is always 8083**, in every tutorial (`php -S localhost:8083`). It is explained like a TV channel one tunes in to, and the viewer is advised to use the same one to begin with.
 - **Say in full what a technical name is**: "une balise h1, qui est une balise HTML représentant le titre principal d'une page web", not "qui veut dire un gros titre".
+- **PHP runs code, not a file name**: "PHP a exécuté le code contenu dans le fichier index.php".
 - **The word is "tutoriel"** (or "tuto"), never "tutorial".
 - **A concept used but not explained** (string interpolation) can point to its tutorial right after it is used: "j'ai déjà posté un tutoriel à ce sujet, le lien est dans la description.". An episode can then have two links: this one and the outro's.
 

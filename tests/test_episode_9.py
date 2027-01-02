@@ -76,6 +76,11 @@ def test_the_approved_sentences_are_said():
         assert wanted in lines
 
 
+def test_php_runs_the_code_inside_the_file():
+    assert ("Le navigateur a demandé la page, PHP a exécuté le code contenu dans le fichier index.php, "
+            "et il lui a renvoyé le résultat.") in all_lines()
+
+
 def test_the_greeting_and_the_goodbye():
     lines = all_lines()
     assert lines[0] == ("Et salut à toutes et à tous, c'est Pierre ! Et aujourd'hui on se retrouve pour un tutoriel "
