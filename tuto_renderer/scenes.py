@@ -135,6 +135,10 @@ table.ops td:last-child{color:#3a4054}
 .example .cap{font-size:18px;color:#4b4f63}
 .example .src{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:24px;color:#1c2030}
 .example .res{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:28px;font-weight:700;color:#4b3fc4}
+.page.video{padding:44px 24px}
+.card{display:flex;flex-direction:column;gap:18px}
+.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;box-shadow:0 12px 30px rgba(28,32,48,.25)}
+.card .name{font-size:30px;font-weight:700;line-height:1.3;color:#1c2030}
 .web h1{font-family:'Inter',system-ui,sans-serif;font-size:56px;letter-spacing:-.01em;line-height:1.1}
 .web form{margin:0;display:flex;flex-direction:column;gap:12px}
 .web label{font-size:20px;font-weight:600;color:#3a4054}
@@ -357,6 +361,13 @@ def _right_web(state: dict) -> str:
     return f'{_url_bar(state.get("url") or "localhost:8000")}<div class="page">{"".join(blocks)}</div>'
 
 
+def _right_video(episode: Episode, state: dict) -> str:
+    video = episode.videos[state["episode"]]
+    return (f'{_url_bar("youtube.com")}<div class="page video"><div class="kicker">Lien dans la description</div>'
+            f'<div class="card" data-target="video"><img src="{_e(video["thumbnail"])}" alt="">'
+            f'<div class="name">{_e(video["title"])}</div></div></div>')
+
+
 def _band(name: str, inner: str, extra_class: str = "") -> str:
     classes = f"band {extra_class}".strip()
     return f'<section class="{classes}" data-band="{name}">{inner}</section>'
@@ -384,6 +395,8 @@ def render_scene(episode: Episode, step: ResolvedStep, fonts_url: str) -> str:
         middle = _band("middle", _middle_terminal(episode, step.middle), "terminal")
     if step.right["type"] == "doc":
         right = _band("right", _right_doc(step.right))
+    elif step.right["type"] == "video":
+        right = _band("right", _right_video(episode, step.right))
     else:
         right = _band("right", _right_web(step.right), "web")
     return (

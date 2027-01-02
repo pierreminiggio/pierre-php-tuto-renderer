@@ -1,5 +1,6 @@
 """Titles and descriptions for YouTube, written with the video."""
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -56,6 +57,7 @@ def test_wrong_metadata_is_refused(tmp_path, change, message):
     folder = tmp_path / "episodes" / "8-conditions"
     folder.mkdir(parents=True)
     (folder / "episode.json").write_text(json.dumps(data), encoding="utf-8")
+    shutil.copytree(ROOT / "assets" / "videos", tmp_path / "assets" / "videos")
     with pytest.raises(EpisodeError, match=message):
         load_episode(tmp_path, "8-conditions")
 
@@ -101,5 +103,6 @@ def test_a_description_without_the_documentation_links_is_refused(tmp_path):
     folder = tmp_path / "episodes" / "8-conditions"
     folder.mkdir(parents=True)
     (folder / "episode.json").write_text(json.dumps(data), encoding="utf-8")
+    shutil.copytree(ROOT / "assets" / "videos", tmp_path / "assets" / "videos")
     with pytest.raises(EpisodeError, match=r"es description.*\{docs\}"):
         load_episode(tmp_path, "8-conditions")

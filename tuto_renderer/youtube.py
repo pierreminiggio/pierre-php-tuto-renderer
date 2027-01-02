@@ -6,6 +6,8 @@ chapters, timed from the video: YouTube wants it to start at 00:00, with 3 chapt
 """
 from __future__ import annotations
 
+import re
+
 from pathlib import Path
 
 LANGUAGES = ("fr", "en", "es", "de", "it", "zh-Hans", "zh-Hant")
@@ -20,7 +22,8 @@ def documentation_links(screens) -> list[str]:
     return ["https://www." + url for url in dict.fromkeys(urls)]
 
 
-def check(raw, step_ids: list[str], links: list[str] = ()) -> list[str]:
+def check(raw, step_ids: list[str], links: list[str] = (),
+          shown: set[int] = frozenset()) -> list[str]:
     """The problems of the "youtube" block of an episode."""
     if not isinstance(raw, dict) or not isinstance(raw.get("languages"), dict):
         return ["youtube: must be an object with 'chapters' and 'languages'"]
@@ -42,6 +45,8 @@ def check(raw, step_ids: list[str], links: list[str] = ()) -> list[str]:
             value = text.get(key)
             if not isinstance(value, str) or not value.strip() or len(value) > limit or set("<>") & set(value):
                 problems.append(f"youtube: {code} {key} must be 1 to {limit} characters, without < or >")
+        for number in sorted({int(n) for n in re.findall(r"lien-episode-([0-9]+)", str(text.get("description")))} - shown):
+            problems.append(f"youtube: {code} description: lien-episode-{number} is linked but its video is never shown")
         if links and "{docs}" not in str(text.get("description")):
             problems.append(f"youtube: {code} description needs {{docs}}, the links of the documentation shown")
         if len(text.get("chapters") or []) != len(chapters):

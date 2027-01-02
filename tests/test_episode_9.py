@@ -32,7 +32,7 @@ def test_episode_9_is_valid_and_every_step_renders():
     episode, resolved = steps()
     assert episode.title == "Créer sa première page web en PHP (php -S)"
     assert episode.title_file == "^ Ma première page web.txt"
-    assert len(resolved) == 18
+    assert len(resolved) == 20
     for s in resolved:
         assert 'data-band="middle"' in render_scene(episode, s, "file:///fonts"), s.id
 

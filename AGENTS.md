@@ -31,6 +31,7 @@ Every increment is delivered as:
 
 ## Links to episodes
 
+- Every mention of another video shows its thumbnail and title on screen (`"type": "video"` in the right band, data in `assets/videos/`). Ask the owner for the ones that are missing.
 - In a YouTube description, a link to an episode is written as the placeholder `lien-episode-[number]` (for example `lien-episode-7`). Never invent a URL.
 - When the owner asks to link an episode, or mentions a link to an episode that is not part of this repository, and has not given its number: ask which episode number it is before writing the placeholder. Do not guess it.
 

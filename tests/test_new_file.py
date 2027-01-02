@@ -64,7 +64,7 @@ def test_the_animation_hides_the_file_until_saved_and_gives_the_pointer_the_save
 
     def dumper(argv):
         names = [f"{kind}-{n}" for kind in ("code", "command", "output") for n in range(1, 30)]
-        boxes = dict.fromkeys([*names, "heading", "code", "example", "table", "description", *[f"row-{n}" for n in range(1, 7)]], [0, 0, 10, 10])
+        boxes = dict.fromkeys([*names, "heading", "code", "example", "table", "description", "video", *[f"row-{n}" for n in range(1, 7)]], [0, 0, 10, 10])
         boxes["save-button"] = [800, 600, 100, 40]
         return f'<script type="application/json" id="geometry">{json.dumps(boxes)}</script>'
 

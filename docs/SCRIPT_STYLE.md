@@ -62,6 +62,11 @@ The voice is a cloned voice; the text is what it reads, so write it to be spoken
 - **Numbers and punctuation**: write what is said ("18", "15"); keep the commas where Pierre would breathe, and the colon before a code sample.
 - **Translations** (`en` and others) follow the same lines one for one; code symbols are written in words in the languages the renderer does not spell out.
 
+## Another video is mentioned
+
+- **Every time another video is mentioned, its thumbnail and title are on screen** while the sentence is said: give that sentence its own step, with `"right": {"type": "video", "episode": 4}`. A description that links a video never shown is refused.
+- Titles and thumbnails are in `assets/videos/` (`videos.json` and one 16:9 JPEG per video). Copy the title exactly. For a video that is not there, ask the owner for its title and thumbnail: never invent them.
+
 ## Documentation pages
 
 - **Every php.net page shown on screen is linked towards the end of each description**: put `{docs}` in the seven descriptions, before the hashtags. It is replaced by the links of the episode, each once, in order. An episode that shows a page without it is refused.
@@ -111,5 +116,6 @@ Every new voice must be generated, listened to and approved, so an earlier one i
 - [ ] Pitfalls start with "Attention :" and come with an example; one clear recommendation follows.
 - [ ] The episode is understandable alone; any link to another episode is optional, late, and uses the `lien-episode-[number]` placeholder.
 - [ ] The script is finished, then `python -m tuto_renderer reuse` was run: no translation is reported as different, and no sentence was rewritten to match old audio.
+- [ ] Every mention of another video has its card on screen.
 - [ ] Every documentation address is a real page, and each description has `{docs}`.
 - [ ] `python -m tuto_renderer validate` passes, and the pointer targets exist.

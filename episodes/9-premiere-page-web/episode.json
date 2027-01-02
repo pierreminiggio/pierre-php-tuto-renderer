@@ -399,13 +399,11 @@
     {
       "id": "date-echo",
       "narration": [
-        "Ensuite j'affiche la date dans un paragraphe. Entre guillemets doubles, PHP remplace la variable par sa valeur.",
-        "Pour plus d'informations sur les chaînes de caractères et l'interpolation de variables, j'ai déjà posté un tutoriel à ce sujet, le lien est dans la description."
+        "Ensuite j'affiche la date dans un paragraphe. Entre guillemets doubles, PHP remplace la variable par sa valeur."
       ],
       "translations": {
         "en": [
-          "Then I display the date in a paragraph. Between double quotes, PHP replaces the variable with its value.",
-          "For more about strings and variable interpolation, I have already posted a tutorial on the subject, the link is in the description."
+          "Then I display the date in a paragraph. Between double quotes, PHP replaces the variable with its value."
         ]
       },
       "middle": {
@@ -432,6 +430,28 @@
         }
       ],
       "type_line": 1
+    },
+    {
+      "id": "link-strings",
+      "narration": [
+        "Pour plus d'informations sur les chaînes de caractères et l'interpolation de variables, j'ai déjà posté un tutoriel à ce sujet, le lien est dans la description."
+      ],
+      "translations": {
+        "en": [
+          "For more about strings and variable interpolation, I have already posted a tutorial on the subject, the link is in the description."
+        ]
+      },
+      "right": {
+        "type": "video",
+        "episode": 4
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "video"
+        }
+      ]
     },
     {
       "id": "date-page",
@@ -713,15 +733,11 @@
     {
       "id": "outro",
       "narration": [
-        "Ce serveur est très pratique pour développer, mais il n'est pas fait pour mettre un site en ligne.",
-        "Si PHP n'est pas encore installé chez vous, j'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.",
-        "C'était Pierre, merci d'avoir regardé ce tuto, et je vous dis à la prochaine !"
+        "Ce serveur est très pratique pour développer, mais il n'est pas fait pour mettre un site en ligne."
       ],
       "translations": {
         "en": [
-          "This server is very handy for development, but it is not made for putting a website online.",
-          "If PHP is not installed on your computer yet, I posted a tutorial about that, the link is in the description.",
-          "This was {fr:Pierre}, thanks for watching this tutorial, and see you next time!"
+          "This server is very handy for development, but it is not made for putting a website online."
         ]
       },
       "middle": {
@@ -748,6 +764,30 @@
         "typed": false
       },
       "type_line": 1
+    },
+    {
+      "id": "outro-install",
+      "narration": [
+        "Si PHP n'est pas encore installé chez vous, j'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.",
+        "C'était Pierre, merci d'avoir regardé ce tuto, et je vous dis à la prochaine !"
+      ],
+      "translations": {
+        "en": [
+          "If PHP is not installed on your computer yet, I posted a tutorial about that, the link is in the description.",
+          "This was {fr:Pierre}, thanks for watching this tutorial, and see you next time!"
+        ]
+      },
+      "right": {
+        "type": "video",
+        "episode": 1
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "video"
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "1": {
+    "title": "Comment installer PHP 8 - Apprendre PHP",
+    "thumbnail": "episode-1.jpg"
+  },
+  "4": {
+    "title": "Comment construire un string en PHP (Les 4 façons) - Apprendre PHP",
+    "thumbnail": "episode-4.jpg"
+  },
+  "7": {
+    "title": "PHP Ligne de commande - Récupérer l'entrée d'un utilisateur",
+    "thumbnail": "episode-7.jpg"
+  }
+}

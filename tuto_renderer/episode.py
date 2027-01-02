@@ -12,13 +12,14 @@ from pathlib import Path
 from typing import Sequence
 
 from .languages import BASE_LANGUAGE, EXTRA_LANGUAGES, split_languages
+from .videos import load_videos
 from .youtube import check as check_youtube, documentation_links
 
 FIRST_EPISODE_NUMBER = 8  # 7 episodes were published before this repository existed
 
 LEFT_TYPES = ("tutorials", "files")
 MIDDLE_TYPES = ("code", "terminal")
-RIGHT_TYPES = ("doc", "web")
+RIGHT_TYPES = ("doc", "web", "video")
 BAND_TYPES = {"left": LEFT_TYPES, "middle": MIDDLE_TYPES, "right": RIGHT_TYPES}
 BANDS = tuple(BAND_TYPES)
 
@@ -55,6 +56,7 @@ class Episode:
     title_file: str
     steps: tuple[Step, ...]
     youtube: dict | None = None
+    videos: dict[int, dict] = field(default_factory=dict)  # the other videos it shows, by number
 
     @property
     def name(self) -> str:
@@ -221,15 +223,25 @@ def load_episode(root: Path, name: str) -> Episode:
         steps.append(Step(id=str(step_id), narration=narration, pointer=pointer, type_line=type_line,
                           translations=translations, **bands))
 
+    known = load_videos(root)
+    videos = {}
+    for step in steps:
+        if step.right and step.right.get("type") == "video":
+            wanted = step.right.get("episode")
+            if wanted in known:
+                videos[wanted] = known[wanted]
+            else:
+                problems.append(f"step '{step.id}': the video of episode {wanted} is not in assets/videos/videos.json")
     if problems:
         raise EpisodeError(problems)
     youtube = data.get("youtube")
     if youtube is not None:
         problems = check_youtube(youtube, [step.id for step in steps],
-                                 documentation_links(step.right for step in steps))
+                                 documentation_links(step.right for step in steps), set(videos))
         if problems:
             raise EpisodeError(problems)
-    return Episode(number=number, slug=slug, title=title, title_file=title_file, steps=tuple(steps), youtube=youtube)
+    return Episode(number=number, slug=slug, title=title, title_file=title_file, steps=tuple(steps), youtube=youtube,
+                   videos=videos)
 
 
 def resolve_steps(episode: Episode) -> list[ResolvedStep]:

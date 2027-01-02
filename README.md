@@ -148,6 +148,7 @@ A step is one screen plus what is said while it is shown. Optional keys of a ste
 - `code`: `tabs`, `active_tab`, `lines`, optional `active_line` (with a caret unless `cursor` is `false`), optional `highlight` (`[first, last]`). Lines of at most 40 characters.
 - `terminal`: `entries` (`command`, `output`), optional `user`, `cwd`, `branch`, `title`, `prompt_active`.
 - `doc`: `heading`, optional `url`, `kicker`, `description`, `code`, `table` (`label`, `rows`), `sections` (`label`, `text`), `example` (`label`, `code`, `result`).
+- `video`: `episode`, the number of another video listed in `assets/videos/videos.json`; shows its thumbnail and title (target `video`).
 - `web`: `url`, `heading`, `text` (one paragraph, or a list of them: targets `text`, `text-2`...), `field_label`, `field_value`, `button`.
 
 Fonts (Inter and JetBrains Mono, SIL Open Font License) are bundled in `assets/fonts/`.

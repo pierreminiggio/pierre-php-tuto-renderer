@@ -908,15 +908,11 @@
       "id": "outro",
       "type_line": 1,
       "narration": [
-        "Dans cet exemple j'ai écrit l'âge directement dans le code, mais on peut aussi le demander à l'utilisateur dans la console.",
-        "J'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.",
-        "C'était Pierre, merci d'avoir regardé ce tuto, et je vous dis à la prochaine !"
+        "Dans cet exemple j'ai écrit l'âge directement dans le code, mais on peut aussi le demander à l'utilisateur dans la console."
       ],
       "translations": {
         "en": [
-          "In this example I wrote the age directly in the code, but we can also ask the user for it in the console.",
-          "I posted a tutorial about that, the link is in the description.",
-          "This was {fr:Pierre}, thanks for watching this tutorial, and see you next time!"
+          "In this example I wrote the age directly in the code, but we can also ask the user for it in the console."
         ]
       },
       "middle": {
@@ -939,6 +935,30 @@
         "cursor": false,
         "typed": false
       }
+    },
+    {
+      "id": "outro-input",
+      "narration": [
+        "J'ai posté un tutoriel à ce sujet, le lien est disponible dans la description.",
+        "C'était Pierre, merci d'avoir regardé ce tuto, et je vous dis à la prochaine !"
+      ],
+      "translations": {
+        "en": [
+          "I posted a tutorial about that, the link is in the description.",
+          "This was {fr:Pierre}, thanks for watching this tutorial, and see you next time!"
+        ]
+      },
+      "right": {
+        "type": "video",
+        "episode": 7
+      },
+      "pointer": [
+        {
+          "at": 1,
+          "band": "right",
+          "target": "video"
+        }
+      ]
     }
   ]
 }
