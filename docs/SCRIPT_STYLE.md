@@ -74,7 +74,7 @@ The voice is a cloned voice; the text is what it reads, so write it to be spoken
 
 ## What the voice reads wrongly
 
-Write normally (`HTML`, `15h30`, `petit m`): the screen and the subtitles keep it, and `tuto_renderer/speech.py` spells it out for the French voice ("ache té emme elle", "15 heures 30", "petit emme"). When a voice mispronounces something else, add its spelling there, with a test, rather than twisting the script.
+Write normally (`h1`, `HTML`, `15h30`, `petit m`): the screen and the subtitles keep it, and `tuto_renderer/speech.py` spells it out for the French voice ("hache un", "ache té emme elle", "15 heures 30", "petit emme"). When a voice mispronounces something else, add its spelling there, with a test, rather than twisting the script.
 
 ## Reusing audio
 

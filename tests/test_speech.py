@@ -106,6 +106,8 @@ def test_the_punctuation_after_a_french_quote_stays_with_it():
 
 
 @pytest.mark.parametrize("written, said", [
+    ("dans une balise h1,", "dans une balise hache un,"),  # "h1" sounded like "a1"
+    ("un h2 ou un h3.", "un hache deux ou un hache trois."),
     ("petit m pour le mois,", "petit emme pour le mois,"),  # "m" alone was read "monsieur"
     ("une balise HTML.", "une balise ache té emme elle."),
     ("il est 15h30, pas 14h.", "il est 15 heures 30, pas 14 heures."),
@@ -117,5 +119,5 @@ def test_what_the_french_voice_read_wrongly_is_spelled_for_it(written, said):
 
 
 def test_the_other_m_and_h_are_left_alone():
-    assert speak("Je m'appelle Pierre, voici une balise h1.")[0].text == "Je m'appelle Pierre, voici une balise h1."
+    assert speak("Je m'appelle Pierre.")[0].text == "Je m'appelle Pierre."
     assert speak("An HTML tag, lowercase m.", "en")[0].text == "An HTML tag, lowercase m."

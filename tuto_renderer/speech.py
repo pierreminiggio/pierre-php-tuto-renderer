@@ -37,6 +37,8 @@ _FRENCH = re.compile(r"\{fr:([^{}]*)\}")
 
 # what the French voice reads wrongly: "m" alone as "monsieur" (also inside HTML), "15h30" as "15 et 30"
 _HOUR = re.compile(r"(?<!\w)(\d{1,2})h(\d{2})?(?!\w)")
+_HEADING = re.compile(r"(?<!\w)h([1-6])(?!\w)")  # the HTML titles h1 to h6: "h1" sounded like "a1"
+_HEADING_NUMBERS = ("un", "deux", "trois", "quatre", "cinq", "six")
 FRENCH_SPELLINGS = (
     (re.compile(r"\bHTML\b"), "ache té emme elle"),
     (re.compile(r"(?<![\w$'’.-])m(?![\w'’])"), "emme"),
@@ -49,6 +51,7 @@ def _for_the_french_voice(text: str) -> str:
         return " ".join(part for part in (match.group(1), unit, match.group(2)) if part)
 
     text = _HOUR.sub(hour, text)
+    text = _HEADING.sub(lambda match: f"hache {_HEADING_NUMBERS[int(match.group(1)) - 1]}", text)
     for pattern, said in FRENCH_SPELLINGS:
         text = pattern.sub(said, text)
     return text
