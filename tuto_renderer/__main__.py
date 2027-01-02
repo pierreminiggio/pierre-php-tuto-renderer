@@ -250,6 +250,7 @@ def store(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
         return _error([str(error)], out)
 
     _write_output(env, "pending", str(len(waiting)))
+    _write_status(env, episode.name, len(waiting))
     _append(env.get("GITHUB_STEP_SUMMARY"), _store_summary(episode.name, len(new_audio), len(waiting), approve))
     out(f"{_plural(len(new_audio), 'new voice')} cached, {len(waiting)} to review")
     undeleted = delete_releases(client, private_repo, collected.releases)
@@ -257,6 +258,15 @@ def store(env: Mapping[str, str], root: Path, out: Out, github: GitHub | None,
         return _error([f"release {tag} could not be deleted from the private repository: delete it by hand"
                        for tag in undeleted], out)
     return 0
+
+
+def _write_status(env: Mapping[str, str], name: str, pending: int) -> None:
+    """OUT_DIR/status/status.json, uploaded by the workflow: pierre-youtube-content-manager waits while pending > 0."""
+    if not env.get("OUT_DIR"):
+        return
+    folder = Path(env["OUT_DIR"]) / "status"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "status.json").write_text(json.dumps({"episode": name, "pending": pending}) + "\n", encoding="utf-8")
 
 
 def _store_summary(name: str, generated: int, pending: int, approve: bool) -> str:

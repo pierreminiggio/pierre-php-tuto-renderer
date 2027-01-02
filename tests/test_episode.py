@@ -126,6 +126,26 @@ class TestLoadEpisode:
             load_episode(tmp_path, "8-conditions")
 
 
+class TestReady:
+    """`ready` says the episode may be posted (read by pierre-youtube-content-manager)."""
+
+    @pytest.mark.parametrize("value", ["true", 1, None])
+    def test_it_must_be_a_boolean(self, tmp_path, value):
+        write_episode(tmp_path, "8-conditions", minimal(ready=value))
+        with pytest.raises(EpisodeError, match="ready"):
+            load_episode(tmp_path, "8-conditions")
+
+    def test_it_may_be_left_out(self, tmp_path):
+        write_episode(tmp_path, "8-conditions", minimal())
+        assert load_episode(tmp_path, "8-conditions").name == "8-conditions"
+
+    def test_every_episode_of_the_repository_declares_it(self):
+        files = sorted((Path(__file__).resolve().parent.parent / "episodes").glob("*/episode.json"))
+        assert files
+        for file in files:
+            assert isinstance(json.loads(file.read_text(encoding="utf-8")).get("ready"), bool), file
+
+
 class TestResolveSteps:
     def test_a_missing_band_keeps_the_previous_state(self, tmp_path):
         write_episode(tmp_path, "8-conditions", minimal())

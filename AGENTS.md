@@ -29,6 +29,11 @@ Every increment is delivered as:
 - Audio: write the script without looking at earlier audio. Once it is finished, run `python -m tuto_renderer reuse` to see what is reused (only exactly identical text is) and give identical French lines the same translation. See "Reusing audio" in the style guide.
 - Documentation pages: only show real php.net addresses, and put `{docs}` near the end of every description so that they are linked.
 
+## Posting
+
+- A new episode starts with `"ready": false`; the owner sets it to `true` when it may be posted.
+- `pierre-youtube-content-manager` relies on: `ready`, the artifact names and file names of `render.yml`, `status.json` and `review.json`. Change them there too.
+
 ## Links to episodes
 
 - Every mention of another video shows its thumbnail and title on screen (`"type": "video"` in the right band, data in `assets/videos/`). Ask the owner for the ones that are missing.

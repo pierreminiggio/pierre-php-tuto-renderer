@@ -176,6 +176,8 @@ def load_episode(root: Path, name: str) -> Episode:
     title = data.get("title")
     if not isinstance(title, str) or not title.strip():
         problems.append("title: must be a non-empty text")
+    if "ready" in data and not isinstance(data["ready"], bool):
+        problems.append("ready: must be true or false")
     title_file = data.get("title_file")
     if not isinstance(title_file, str) or not title_file.strip() or "/" in title_file or "\\" in title_file:
         problems.append("title_file: must be a file name (no folder)")

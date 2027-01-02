@@ -152,7 +152,15 @@ jobs:
           APPROVE: ${{ inputs.approve }}
           GH_TOKEN: ${{ secrets.VOICE_GENERATOR_TOKEN }}
           VOICE_CLONER_REPO: ${{ secrets.VOICE_CLONER_REPO }}
+          OUT_DIR: out
         run: python -m tuto_renderer store
+
+      - name: Upload the status of the voices
+        uses: actions/upload-artifact@v4
+        with:
+          name: status-${{ inputs.episode }}
+          path: out/status/status.json
+          if-no-files-found: error
 
   video:
     name: Episode video
@@ -160,6 +168,9 @@ jobs:
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: write # only to delete the frames artifact, in the last step
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
@@ -226,3 +237,13 @@ jobs:
           name: youtube-metadata-${{ inputs.episode }}
           path: out/youtube/metadata
           if-no-files-found: ignore
+
+      - name: Delete the frames artifact (only the deliverables stay on the run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EPISODE: ${{ inputs.episode }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          id=$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" --jq ".artifacts[] | select(.name == \"frames-$EPISODE\") | .id")
+          if [ -n "$id" ]; then gh api -X DELETE "repos/$REPOSITORY/actions/artifacts/$id"; fi

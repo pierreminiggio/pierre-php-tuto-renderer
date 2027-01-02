@@ -148,6 +148,25 @@ def test_the_frames_are_shared_with_the_video_job_through_an_artifact():
     assert download["with"] == {"name": frames["with"]["name"], "path": "out"}
 
 
+def test_the_store_job_publishes_the_status_of_the_voices():
+    store = jobs()["store"]
+    assert step_running(store, "store")["env"]["OUT_DIR"] == "out"
+    (status,) = uploads(store)
+    assert status["with"] == {"name": "status-${{ inputs.episode }}", "path": "out/status/status.json",
+                              "if-no-files-found": "error"}
+
+
+def test_the_frames_artifact_is_deleted_once_the_video_is_built():
+    # it has sub-folders, which the content manager's artifact downloader cannot extract
+    video = jobs()["video"]
+    assert video["permissions"] == {"contents": "read", "actions": "write"}
+    last = video["steps"][-1]
+    assert "frames-$EPISODE" in last["run"] and "-X DELETE" in last["run"]
+    assert last["env"]["EPISODE"] == "${{ inputs.episode }}"
+    assert last["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert all("permissions" not in job for name, job in jobs().items() if name != "video")
+
+
 def test_the_episode_input():
     inputs = load(RENDER)["on"]["workflow_dispatch"]["inputs"]
     assert inputs["episode"]["required"] is True

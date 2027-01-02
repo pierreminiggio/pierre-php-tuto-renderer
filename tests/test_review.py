@@ -28,8 +28,13 @@ def data_of(html):
 class TestBundle:
     def test_the_zip_holds_the_page_and_the_audio_named_after_the_segments(self):
         bundle = zipfile.ZipFile(io.BytesIO(build_review(episode(), items())))
-        assert sorted(bundle.namelist()) == sorted(["review.html"] + [f"audio/{s}.mp3" for s in (I, R, E)])
+        assert sorted(bundle.namelist()) == sorted(["review.html", "review.json"] + [f"audio/{s}.mp3" for s in (I, R, E)])
         assert bundle.read(f"audio/{R}.mp3") == f"audio-{R}".encode()
+
+    def test_the_zip_also_holds_the_same_data_for_programs(self):
+        # pierre-youtube-content-manager reads it to run the validation in a Telegram chat
+        bundle = zipfile.ZipFile(io.BytesIO(build_review(episode(), items({R: "a tail"}))))
+        assert json.loads(bundle.read("review.json")) == data_of(bundle.read("review.html").decode("utf-8"))
 
     def test_the_page_lists_the_segments_in_order_with_their_context(self):
         data = data_of(render_html(episode(), items()))

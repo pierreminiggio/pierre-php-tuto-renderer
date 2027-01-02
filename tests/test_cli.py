@@ -319,7 +319,26 @@ class TestStoreCommand:
         self.generated(github)
         self.run_store(tmp_path, github)
         bundle = zipfile.ZipFile(io.BytesIO(github.branches[CACHE_BRANCH]["review/8-conditions.zip"]))
-        assert sorted(bundle.namelist()) == ["audio/" + STEM + ".mp3", "review.html"]
+        assert sorted(bundle.namelist()) == ["audio/" + STEM + ".mp3", "review.html", "review.json"]
+
+    def status(self, tmp_path):
+        return json.loads((tmp_path / "out" / "status" / "status.json").read_text(encoding="utf-8"))
+
+    def test_the_status_says_how_many_voices_are_still_pending(self, tmp_path):
+        write_episode(tmp_path)
+        github = Fake()
+        self.generated(github)
+        code, lines, _, _ = self.run_store(tmp_path, github, OUT_DIR=str(tmp_path / "out"))
+        assert code == 0, lines
+        assert self.status(tmp_path) == {"episode": "8-conditions", "pending": 1}
+
+    def test_the_status_says_zero_when_every_voice_is_approved(self, tmp_path):
+        write_episode(tmp_path)
+        github = Fake()
+        seed(github, tmp_path)
+        code, lines, _, _ = self.run_store(tmp_path, github, BATCHES="[]", OUT_DIR=str(tmp_path / "out"))
+        assert code == 0, lines
+        assert self.status(tmp_path) == {"episode": "8-conditions", "pending": 0}
 
     def review_rows(self, github):
         import io

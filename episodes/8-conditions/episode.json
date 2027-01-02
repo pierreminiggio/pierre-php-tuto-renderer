@@ -2,6 +2,7 @@
   "number": 8,
   "slug": "conditions",
   "title": "Les conditions en PHP (if, else, elseif)",
+  "ready": true,
   "title_file": "^ Les conditions.txt",
   "youtube": {
     "chapters": [

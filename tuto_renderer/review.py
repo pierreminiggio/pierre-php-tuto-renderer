@@ -44,7 +44,8 @@ def _script_safe(data: str) -> str:
     return data.replace("<", "\\u003c")  # valid JSON, and nothing in the data can close or open a script
 
 
-def render_html(episode: Episode, items: Sequence[ReviewItem]) -> str:
+def review_data(episode: Episode, items: Sequence[ReviewItem]) -> dict:
+    """What is to be reviewed: the page shows it, and review.json gives it to programs (the Telegram validation)."""
     rows = [{
         "stem": item.job.stem, "step": item.job.step_id, "text": item.job.text, "lang": item.job.lang,
         "track": item.job.track,
@@ -54,7 +55,11 @@ def render_html(episode: Episode, items: Sequence[ReviewItem]) -> str:
         "audio": f"audio/{item.job.stem}.mp3", "warning": item.warning,
         "new": item.new, "approved": item.approved,
     } for item in items]
-    data = _script_safe(json.dumps({"episode": episode.name, "items": rows}, ensure_ascii=False))
+    return {"episode": episode.name, "items": rows}
+
+
+def render_html(episode: Episode, items: Sequence[ReviewItem]) -> str:
+    data = _script_safe(json.dumps(review_data(episode, items), ensure_ascii=False))
     return PAGE.replace("__DATA__", data)
 
 
@@ -62,6 +67,7 @@ def build_review(episode: Episode, items: Sequence[ReviewItem]) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as bundle:  # mp3 is already compressed
         bundle.writestr("review.html", render_html(episode, items))
+        bundle.writestr("review.json", json.dumps(review_data(episode, items), ensure_ascii=False))
         for item in items:
             bundle.writestr(f"audio/{item.job.stem}.mp3", item.audio)
     return buffer.getvalue()

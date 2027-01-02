@@ -2,6 +2,7 @@
   "number": 9,
   "slug": "premiere-page-web",
   "title": "Créer sa première page web en PHP (php -S)",
+  "ready": false,
   "title_file": "^ Ma première page web.txt",
   "youtube": {
     "chapters": [

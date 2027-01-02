@@ -22,6 +22,12 @@ Actions → **Render episode** → Run workflow.
 
 The workflow validates the name and the episode first (every problem is listed at once), renders one frame per step and uploads them as the artifact `frames-<episode>`. Then it generates the voices that are missing from the cache, asks you to listen to them, and builds the video, even before every voice is approved.
 
+## Posting with pierre-youtube-content-manager
+
+- `"ready": true` in `episode.json` lets the content manager post the episode (episodes are posted in number order, none is skipped).
+- Every run uploads the artifact `status-<episode>` (`status.json`: how many voices are still pending), and `review/<episode>.zip` holds `review.json`, the data of the review page. The content manager uses them to run the review in a Telegram chat.
+- The `frames-<episode>` artifact only serves to pass the frames to the video job: it is deleted at the end of a successful run.
+
 ## Creating a file on screen
 
 In a `code` band, `"save_as": "index.php"` (the name of the active tab) shows the creation of the file during the `type_line`: an `untitled file` tab, the "save as" popup where the name is typed, the pointer clicking **Enregistrer**, then the code being typed. In a `tutorials` left band, `"open_file": "index.php"` lists that file, highlighted, under the folder of the episode; it only appears once saved.
