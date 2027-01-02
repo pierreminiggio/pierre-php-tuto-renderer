@@ -460,7 +460,7 @@
       ],
       "translations": {
         "en": [
-          "If I refresh, we can see today's date, without having restarted the server."
+          "If I refresh, we can see today's date, without having to restart the server."
         ]
       },
       "right": {
